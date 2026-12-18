@@ -1,7 +1,7 @@
 {
   "id": "client-tracker",
   "title": "Each party's status link, the seller's included, shows where the file stands, only what is needed from them, and how many items are open with others",
-  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, says nothing is needed from that party, and says 1 item is still open with the seller. The seller's link lists the seller's open task as a plain sentence and says nothing is open with anyone else. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and counts what is open with the seller, the lender and the title company, without their details.",
+  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, says nothing is needed from that party, and says 1 item is still open with the seller. The seller's link lists the seller's open task as a plain sentence and says nothing is open with anyone else. A seller who owes six items sees five and the sixth behind Show 1 more. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and counts what is open with the seller, the lender and the title company, without their details.",
   "feature": "Client tracker",
   "tags": [
     "tracker",
@@ -130,6 +130,45 @@
       "name": "no one else has anything open",
       "action": "expectText",
       "text": "Nothing is open with anyone else."
+    },
+    {
+      "kind": "browser",
+      "name": "open a file whose seller owes six items",
+      "action": "open",
+      "path": "/files/1008"
+    },
+    {
+      "kind": "browser",
+      "name": "open that seller's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Seller's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the first five show and the rest wait behind a count",
+      "action": "expectText",
+      "text": "Show 1 more"
+    },
+    {
+      "kind": "browser",
+      "name": "expand the rest",
+      "action": "click",
+      "text": "Show 1 more"
+    },
+    {
+      "kind": "browser",
+      "name": "the sixth task is a plain sentence",
+      "action": "expectText",
+      "text": "The seller's old mortgage must be paid off at closing by",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "what is open with others has its own heading",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Everyone else"
     },
     {
       "kind": "browser",

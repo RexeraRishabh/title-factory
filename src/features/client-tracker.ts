@@ -30,12 +30,16 @@ const tokenFor = (file: File): string => {
   return tokens.get(file.id)!;
 };
 
+/** One of a party's open tasks as a plain sentence. */
+const need = (task: Task): string => `<li>${escape(task.title)} by ${date(task.due)}.</li>`;
+
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
 /** A party's read-only page: where the file stands, what is needed from them, and how many items everyone else still has open. */
 const trackerPage = (file: File, party: Party): string => {
-  const all = tasks.get(file.id) ?? [];
-  const open = all.filter(task => !task.done);
+  const open = (tasks.get(file.id) ?? []).filter(task => !task.done);
+  /** A commitment was read once the file holds a task list, even an empty one, or has been cleared past it. */
+  const read = tasks.has(file.id) || statuses.findIndex(status => status.id === file.status) > statuses.findIndex(status => status.id === 'curative');
   const theirs = open.filter(task => task.owner === party);
   const current = statuses.find(status => status.id === file.status)!;
   return layout(`${file.property} — closing status`, `<p class="for">Closing status for the ${parties[party]}</p>
@@ -43,9 +47,15 @@ const trackerPage = (file: File, party: Party): string => {
 <p>Closing ${date(file.closingDate)}. ${current.meaning}</p>
 <h2>What we need from you</h2>
 ${theirs.length ? `<ul>
-${theirs.map(task => `<li>${escape(task.title)} by ${date(task.due)}.</li>`).join('\n')}
-</ul>` : '<p>Nothing is needed from you right now.</p>'}
-<p>${othersLine(open, party, all.length > 0)}</p>
+${theirs.slice(0, 5).map(need).join('\n')}
+</ul>${theirs.length > 5 ? `
+<details><summary>Show ${theirs.length - 5} more</summary>
+<ul>
+${theirs.slice(5).map(need).join('\n')}
+</ul>
+</details>` : ''}` : '<p>Nothing is needed from you right now.</p>'}
+<h2>Everyone else</h2>
+<p>${othersLine(open, party, read)}</p>
 <h2>Progress</h2>
 <ol>
 ${stepStates(file.status).map(step => `<li class="${step.state}">${step.label} — ${stateWords[step.state]}</li>`).join('\n')}

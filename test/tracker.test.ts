@@ -75,6 +75,12 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       for (const title of titleTitles) assert.ok(!body.includes(title), `${party} does not see ${title}`);
       for (const [owner, title] of Object.entries(titles)) assert.equal(body.includes(title), owner === party, `${party} ${owner === party ? 'sees' : 'does not see'} ${title}`);
     }
+    // The seller's six tasks show five, and the sixth behind a count that expands, with no button or link.
+    const sellerPage = (await app.get(shared.seller!.href)).body;
+    const [first, rest] = sellerPage.split('<details>');
+    assert.equal(first!.split('What we need from you')[1]!.match(/<li>/g)!.length, 5, 'the seller sees five tasks at first');
+    assert.match(rest!, /^<summary>Show 1 more<\/summary>\n<ul>\n<li>[^<]+<\/li>\n<\/ul>\n<\/details>/, 'the sixth is behind Show 1 more');
+    assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /<details>/, 'a short list has nothing to expand');
     assert.match((await app.get(shared.agent!.href)).body, /Nothing is needed from you right now\./);
     assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /Nothing is needed from you/);
 
@@ -119,6 +125,12 @@ test('unit:tracker — a file without a commitment says so, and only a file with
     assert.match(seller, /<li>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/li>/);
     assert.match(seller, /Nothing is open with anyone else\./);
     assert.doesNotMatch(seller, /Everything on this file is done|still open with/);
+    // A closed file with no tasks on record is past its commitment: it says everything is done, not that it waits.
+    for (const [party, { href }] of Object.entries(links((await app.get('/files/1009')).body))) {
+      const body = (await app.get(href)).body;
+      assert.match(body, /Everything on this file is done\./, `${party} on a closed file is told everything is done`);
+      assert.doesNotMatch(body, /waiting on the title commitment/);
+    }
     // File 1003 has every task done: only then does a page say everything is done.
     for (const [party, { href }] of Object.entries(links((await app.get('/files/1003')).body))) {
       const body = (await app.get(href)).body;
