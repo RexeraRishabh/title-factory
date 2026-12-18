@@ -71,7 +71,7 @@ test('unit:risk — the sample files give three at-risk files with different rea
   assert.deepEqual(ranked.map(risk => [risk.file.id, risk.label, risk.reason ?? null]), [
     ['1006', 'at risk', 'HOA estoppel still outstanding, closing in 8 days'],
     ['1007', 'at risk', 'Judgment payoff and 1 more still outstanding, closing in 11 days'],
-    ['1008', 'at risk', 'Mortgage payoff letter still outstanding, closing in 13 days'],
+    ['1008', 'at risk', 'Lien release and 5 more still outstanding, closing in 13 days'],
     ['1001', 'watch', 'Property tax payment still outstanding, closing in 27 days'],
     ['1005', 'watch', 'Commitment not read yet, closing in 34 days'],
     ['1004', 'watch', 'Commitment not read yet, closing in 38 days'],
