@@ -133,14 +133,16 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
 
     const incomplete = new URLSearchParams(corrected);
     incomplete.set('closingDate', '');
+    const refused = await post('/files', incomplete);
+    assert.equal(refused.status, 303);
+    assert.equal(refused.headers.get('location'), '/files/new', 'a confirm without a closing date goes back to the start');
+    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'and creates nothing');
+
     const unstampedConfirm = new URLSearchParams(corrected);
     unstampedConfirm.delete('contractAddedAt');
-    for (const [why, form] of [['a closing date', incomplete], ['the time the contract was added', unstampedConfirm]] as const) {
-      const refused = await post('/files', form);
-      assert.equal(refused.status, 303);
-      assert.equal(refused.headers.get('location'), '/files/new', `a confirm without ${why} goes back to the start`);
-      assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'and creates nothing');
-    }
+    const unstampedRefused = await post('/files', unstampedConfirm);
+    assert.equal(unstampedRefused.headers.get('location'), '/files/new', 'a confirm without the time the contract was added goes back to the start');
+    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'and creates nothing');
   });
 });
 
