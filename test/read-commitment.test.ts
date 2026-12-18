@@ -30,7 +30,7 @@ const shownTasks = (page: string) => {
       explanation: part(/<p>(.*?)<\/p>/),
       source: part(/<q>(.*?)<\/q>/),
       action: part(/<form method="post" action="(.*?)">/),
-      button: part(/<button aria-label="(.*?)">/),
+      button: part(/<button class="quiet" aria-label="(.*?)">/),
       done: doneAt >= 0 && match.index > doneAt,
     };
   });

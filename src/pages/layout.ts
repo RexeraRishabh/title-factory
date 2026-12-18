@@ -40,10 +40,7 @@ const style = `
   .task .next { border: 0; padding: 0; font-size: inherit; color: var(--accent); }
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
-  form { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  label { flex: 1 1 100%; }
-  input[type=file] { display: block; max-width: 100%; margin-top: 4px; font: inherit; }
-  button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+  .task form { margin: 8px 0 0; }
 `;
 
 export const layout = (title: string, body: string): string => `<!doctype html>

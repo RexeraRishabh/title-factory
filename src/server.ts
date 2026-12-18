@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { statuses } from './files.ts';
@@ -20,6 +21,15 @@ const problems: Record<string, string> = {
   unreadable: 'We could not read this file as a PDF, so no tasks were added. Choose the title commitment PDF.',
   'no-requirements': 'This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.',
 };
+
+/** The commit this app was started from, read once: COMMIT_SHA, else git's checked-out commit, else "unknown". */
+const commit = process.env.COMMIT_SHA || (() => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return 'unknown';
+  }
+})();
 
 /** The posted form; a body that is not a form reads as an empty one. */
 const formOf = (request: http.IncomingMessage): Promise<FormData> =>
@@ -49,6 +59,7 @@ http.createServer(async (request, response) => {
       contingencies: form.getAll('contingency').map((name, index) => ({ name: String(name).trim(), deadline: deadlines[index] || null })).filter(contingency => contingency.name),
     }).id}`);
   }
+  if (request.method === 'GET' && path === '/version') return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ commit }));
 
   const [, id, action, index, change] = path.match(/^\/files\/([^/]+)(?:\/(commitment|tasks\/(\d+)\/(done|reopen)))?$/) ?? [];
   const file = files.find(file => encodeURIComponent(file.id) === id);

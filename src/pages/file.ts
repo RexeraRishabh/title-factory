@@ -27,7 +27,7 @@ export const filePage = (file: File, tasks: Task[] = [], problem?: string): stri
 <span>Due ${date(task.due)} · ${days} ${days === 1 ? 'day' : 'days'} before closing · ${owners[task.owner]}</span>
 <p>${escape(task.explanation)}</p>
 <span>From the commitment: <q>${escape(task.source)}</q></span>
-<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button aria-label="${word}: ${escape(task.title)}">${word}</button></form>
+<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
   /** The first five rows, with the rest behind a count that expands. */
@@ -60,9 +60,8 @@ ${file.contingencies.map(contingency => `<li>${escape(contingency.name)} — ${c
 ${problem ? `<p class="problem">${problem}</p>\n` : ''}${taskList}<h2>Add title commitment</h2>
 <p>${tasks.length ? 'Adding another commitment replaces the tasks above.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
 <form method="post" action="${address}/commitment" enctype="multipart/form-data">
-<label>Commitment PDF <input type="file" name="commitment" accept="application/pdf" required></label>
-<button>Add title commitment</button>
-<button name="sample" value="1" formnovalidate>Use the sample commitment</button>
+<div class="field"><label for="commitment">Commitment PDF</label><input id="commitment" type="file" name="commitment" accept="application/pdf" required></div>
+<p class="actions"><button>Add title commitment</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample commitment</button></p>
 </form>
 <h2>Progress</h2>
 <ol>
