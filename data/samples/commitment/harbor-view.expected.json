@@ -1,0 +1,14 @@
+{
+  "requirements": [
+    { "kind": "price", "owner": "buyer", "explanation": "The policy can only be issued once the home is paid for. The buyer's money and loan funds must reach us before closing." },
+    { "kind": "premium", "owner": "title", "explanation": "The title insurance policies are issued once their fees are paid. We collect them at closing on the settlement statement." },
+    { "kind": "deed", "owner": "seller", "explanation": "The deed is the paper that moves ownership from the seller to the buyer. The seller signs it at closing and we record it with the county." },
+    { "kind": "new-mortgage", "owner": "lender", "explanation": "The buyer's lender takes the home as security for the new loan. The lender sends the loan papers, the buyer signs them at closing, and we record them." },
+    { "kind": "authority", "owner": "seller", "explanation": "The seller is a company or trust, not a person. We need its papers showing it can sell the home and who is allowed to sign for it." },
+    { "kind": "payoff", "owner": "seller", "explanation": "The seller still owes money on a loan secured by the home. We get the payoff amount from their lender and pay it from the sale money, so the buyer takes the home free of that loan." },
+    { "kind": "hoa", "owner": "title", "explanation": "The association can claim unpaid dues against the home. We order a letter from the association showing what is owed so it is paid at closing." },
+    { "kind": "lien", "owner": "seller", "explanation": "Someone has filed a claim against the home for money they say they are owed. It must be paid or settled and a release recorded, so the buyer does not inherit it." },
+    { "kind": "taxes", "owner": "seller", "explanation": "Unpaid property taxes stay with the home, not the owner. Taxes due now are paid at or before closing so the buyer starts with none owing." },
+    { "kind": "survey", "owner": "seller", "explanation": "A survey shows a structure crossing the property line. The seller must settle it with the neighbour in a recorded agreement." }
+  ]
+}

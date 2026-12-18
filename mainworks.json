@@ -43,6 +43,11 @@
       "traps": []
     },
     {
+      "name": "Commitment tasks",
+      "url": "/files/1001",
+      "traps": []
+    },
+    {
       "name": "New file from contract",
       "url": "/files/new",
       "traps": []
