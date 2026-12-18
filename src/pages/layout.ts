@@ -1,11 +1,16 @@
+import { features } from '../features/index.ts';
+
 export const escape = (text: string): string => text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
 
 export const date = (day: string): string => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 
+export const money = (amount: number): string => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
 /** 'a', 'a and b' or 'a, b and c'. */
 export const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('');
 
-const style = `
+/** Styles every page shares; each feature's own styles follow them. */
+const base = `
   :root { color-scheme: light dark; --ink: #1c2530; --quiet: #5b6875; --line: #d9dee4; --paper: #fff; --accent: #0b5cad; --done: #1d7a46; --warn: #a8480c; --late: #b3261e; }
   @media (prefers-color-scheme: dark) { :root { --ink: #e8ecf0; --quiet: #9aa7b4; --line: #333c46; --paper: #14191f; --accent: #7db8f5; --done: #6fcf97; --warn: #f0a868; --late: #ff8a80; } }
   body { margin: 0; padding: 24px 16px 48px; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
@@ -35,30 +40,9 @@ const style = `
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
   button { padding: 10px 16px; font: inherit; font-weight: 600; color: var(--paper); background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
   button.quiet { color: var(--accent); background: var(--paper); }
-  .deadline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
-  .left { color: var(--quiet); }
-  .missed { color: var(--late); font-weight: 600; }
-  .done { color: var(--done); }
-  .current { font-weight: 600; }
-  .upcoming { color: var(--quiet); }
-  .task span { display: block; color: var(--quiet); overflow-wrap: anywhere; }
-  .task p { margin: 4px 0; }
-  .task em { font-style: normal; font-size: 13px; padding: 1px 8px; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); white-space: nowrap; }
-  .finished strong { font-weight: 400; text-decoration: line-through; }
-  .task .next { border: 0; padding: 0; font-size: inherit; color: var(--accent); }
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
-  .task form { margin: 8px 0 0; }
-  .risks em { font-style: normal; font-size: 13px; padding: 1px 8px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
-  .risks .at-risk { color: var(--warn); }
-  .risks .watch { color: var(--accent); }
-  .risks .on-track { color: var(--done); }
-  .estoppel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
-  .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-  .read { margin: 8px 0 0; }
-  .task .problem { margin: 8px 0 0; }
-  .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }
-`;
+  .read { margin: 8px 0 0; }`;
 
 export const layout = (title: string, body: string): string => `<!doctype html>
 <html lang="en">
@@ -66,7 +50,8 @@ export const layout = (title: string, body: string): string => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
-<style>${style}</style>
+<style>${base}${features.map(feature => feature.styles ?? '').join('')}
+</style>
 </head>
 <body>
 <main>

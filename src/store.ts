@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { File } from './files.ts';
 import { requirementFor } from './read/commitment.ts';
-import { type Task, tasksFor } from './tasks.ts';
+import { statusWith, type Task, tasksFor } from './tasks.ts';
 
 /** A file as data/files.json stores it: the closing date is a number of days from today, negative once closed, and so is a deadline given as a number. */
 type Sample = Omit<File, 'closingDate' | 'contingencies'> & { closesInDays: number; contingencies?: { name: string; deadline: string | number | null }[] };
@@ -31,6 +31,15 @@ export const loadTasks = (files: File[]): Map<string, Task[]> => {
 
 /** Each file's tasks by file id, in the order the file page lists them; a file without a commitment has none. */
 export const tasks = loadTasks(files);
+
+/** The file a page's address names, if any. */
+export const fileAt = (id: string): File | undefined => files.find(file => encodeURIComponent(file.id) === id);
+
+/** Every file, each settled against its tasks first, so the list and the file page agree. */
+export const settledFiles = (): File[] => {
+  for (const each of files) each.status = statusWith(each.status, tasks.get(each.id));
+  return files;
+};
 
 /** Adds a newly opened file under the next file number, first in the list, confirmed now. */
 export const openFile = (details: Omit<File, 'id' | 'status' | 'confirmedAt'>): File => {

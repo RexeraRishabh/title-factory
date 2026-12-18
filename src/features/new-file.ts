@@ -1,7 +1,12 @@
-import type { Contract, Read } from '../read/contract.ts';
-import { escape, layout, list } from './layout.ts';
+import { type Feature, formOf, html, redirect, uploaded } from '../feature.ts';
+import { pdfText } from '../read/pdf.ts';
+import { type Contract, type Read, readContract } from '../read/contract.ts';
+import { openFile } from '../store.ts';
+import { escape, layout, list } from '../pages/layout.ts';
 
-export const newFilePage = (): string => layout('New file from contract — Clear to Close', `<p><a href="/">All files</a></p>
+const sampleContract = new URL('../../data/samples/contract/linden-avenue.pdf', import.meta.url);
+
+const newFilePage = (): string => layout('New file from contract — Clear to Close', `<p><a href="/">All files</a></p>
 <h1>New file from contract</h1>
 <p>Choose the purchase contract. You check what we read before the file is created.</p>
 <form method="post" enctype="multipart/form-data">
@@ -10,7 +15,7 @@ export const newFilePage = (): string => layout('New file from contract — Clea
 </form>`);
 
 /** The read contract as an editable form: each value beside the contract text it came from, and one line naming what was not read. It carries the ISO time the contract was added through to the confirm. */
-export const confirmPage = (contract: Contract, contractAddedAt: string): string => {
+const confirmPage = (contract: Contract, contractAddedAt: string): string => {
   const { contingencies, ...fields } = contract;
   const missing = [
     ...([['property', 'the property address'], ['buyer', 'the buyer'], ['seller', 'the seller'], ['price', 'the price'], ['closingDate', 'the closing date'], ['earnestMoney', 'the earnest money']] as const).filter(([field]) => fields[field].value === null).map(([, words]) => words),
@@ -40,4 +45,38 @@ ${rows.map((read, index) => `<div class="field pair">
 ${quote(read.source)}</div>`).join('\n')}
 <p class="actions"><button>Create file</button></p>
 </form>`);
+};
+
+export const newFile: Feature = {
+  name: 'New file from contract',
+  routes: [
+    { method: 'GET', pattern: /^\/files\/new$/, example: '/files/new', handle: (request, response) => html(response, 200, newFilePage()) },
+    {
+      method: 'POST', pattern: /^\/files\/new$/, example: '/files/new', handle: async (request, response) => {
+        const contractAddedAt = new Date().toISOString();
+        const bytes = await uploaded(await formOf(request), 'contract', sampleContract);
+        html(response, 200, confirmPage(await readContract(await pdfText(bytes).catch(() => '')), contractAddedAt));
+      },
+    },
+    {
+      method: 'POST', pattern: /^\/files$/, example: '/files', handle: async (request, response) => {
+        const form = await formOf(request);
+        const text = (name: string) => String(form.get(name) ?? '').trim();
+        const details = { property: text('property'), buyer: text('buyer'), seller: text('seller'), price: Math.round(Number(text('price'))), closingDate: text('closingDate'), contractAddedAt: text('contractAddedAt') };
+        if (!details.property || !details.buyer || !details.seller || !(details.price > 0) || !/^\d{4}-\d\d-\d\d$/.test(details.closingDate) || !(Date.parse(details.contractAddedAt) <= Date.now())) return redirect(response, '/files/new');
+        const deadlines = form.getAll('deadline').map(String);
+        redirect(response, `/files/${openFile({
+          ...details,
+          ...(text('earnestMoney') && { earnestMoney: Math.round(Number(text('earnestMoney'))) }),
+          contingencies: form.getAll('contingency').map((name, index) => ({ name: String(name).trim(), deadline: deadlines[index] || null })).filter(contingency => contingency.name),
+        }).id}`);
+      },
+    },
+  ],
+  /** How long the file took to create from its contract, when it was. */
+  fileSection: ({ file }) => {
+    const seconds = file.contractAddedAt && file.confirmedAt ? Math.floor((Date.parse(file.confirmedAt) - Date.parse(file.contractAddedAt)) / 1000) : undefined;
+    return seconds === undefined ? '' : `
+<p>Created from contract in ${Math.floor(seconds / 60)} min ${seconds % 60} s</p>`;
+  },
 };

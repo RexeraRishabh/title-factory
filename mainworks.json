@@ -33,13 +33,8 @@
   },
   "featureMap": [
     {
-      "name": "Home",
-      "url": "/",
-      "traps": []
-    },
-    {
-      "name": "File page",
-      "url": "/files/1001",
+      "name": "Clear to close",
+      "url": "/files/1007",
       "traps": []
     },
     {
@@ -48,8 +43,18 @@
       "traps": []
     },
     {
-      "name": "Clear to close",
-      "url": "/files/1007",
+      "name": "File page",
+      "url": "/files/1001",
+      "traps": []
+    },
+    {
+      "name": "HOA estoppel",
+      "url": "/files/1004",
+      "traps": []
+    },
+    {
+      "name": "Home",
+      "url": "/",
       "traps": []
     },
     {
@@ -65,11 +70,6 @@
     {
       "name": "Risk radar",
       "url": "/risk",
-      "traps": []
-    },
-    {
-      "name": "HOA estoppel",
-      "url": "/files/1004",
       "traps": []
     }
   ]
