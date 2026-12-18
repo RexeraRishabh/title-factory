@@ -44,11 +44,18 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
     assert.match(filePage, /\$187,436\.52/, 'the staff page holds the payoff the tracker must hide');
 
     const shared = links(filePage);
-    assert.deepEqual(Object.keys(shared).sort(), ['agent', 'buyer', 'lender']);
+    assert.deepEqual(Object.keys(shared).sort(), ['agent', 'buyer', 'lender', 'seller']);
     const sources = [...filePage.matchAll(/From the commitment: <q>([^<]+)<\/q>/g)].map(match => match[1]!);
     assert.ok(sources.length >= 8, 'the file has its requirements');
-    const titles = { buyer: 'The buyer must pay the purchase price', lender: 'The buyer&#39;s new loan papers must be signed and recorded' };
-    const sellerTitles = ['The seller must sign the deed that transfers the home', 'The seller&#39;s old mortgage must be paid off at closing', 'Property taxes that are due must be paid'];
+    const titles = { buyer: 'The buyer must pay the purchase price', lender: 'The buyer&#39;s new loan papers must be signed and recorded', seller: 'The seller must sign the deed that transfers the home' };
+    const sellerTitles = ['The seller&#39;s old mortgage must be paid off at closing', 'Property taxes that are due must be paid'];
+    // What each party is told is still open with everyone else, as counts only.
+    const others = {
+      buyer: '6 items are still open with the seller, 1 with the lender and 2 with the title company.',
+      lender: '6 items are still open with the seller, 1 with the buyer and 2 with the title company.',
+      agent: '6 items are still open with the seller, 1 with the buyer, 1 with the lender and 2 with the title company.',
+      seller: '1 item is still open with the buyer, 1 with the lender and 2 with the title company.',
+    };
     const titleTitles = ['The title insurance fees must be paid', 'The homeowners association must confirm what is owed'];
 
     for (const [party, { href }] of Object.entries(shared)) {
@@ -56,14 +63,16 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       assert.equal(status, 200, `${party} page answers`);
       assert.match(body, /9 Larkspur Court, Asheville, NC 28801/);
       assert.match(body, /What we need from you/);
-      assert.match(body, /The title company is working on 2 items\./);
+      assert.ok(body.includes(others[party as keyof typeof others]), `${party} is told what is open with others`);
+      assert.doesNotMatch(body, /Everything on this file is done|waiting on the title commitment/);
       assert.match(body, /Clearing issues — now/);
       for (const step of ['Opened', 'Title search', 'Commitment issued', 'Clear to close', 'Closed', 'Recorded']) assert.match(body, new RegExp(`${step} — (done|upcoming)`));
       assert.match(body, /<meta name="viewport" content="width=device-width, initial-scale=1">/, 'readable on a phone');
       assert.doesNotMatch(body, /\$|187,436|Payoff|41\.37/, `${party} sees no amounts`);
       for (const source of sources) assert.ok(!body.includes(source), `${party} sees no original wording: ${source}`);
       assert.doesNotMatch(body, /From the commitment|<form|<button|<input|<select|<a\b|href=/, `${party} sees no controls and no links`);
-      for (const title of [...sellerTitles, ...titleTitles]) assert.ok(!body.includes(title), `${party} does not see ${title}`);
+      for (const title of sellerTitles) assert.equal(body.includes(title), party === 'seller', `${party} ${party === 'seller' ? 'sees' : 'does not see'} ${title}`);
+      for (const title of titleTitles) assert.ok(!body.includes(title), `${party} does not see ${title}`);
       for (const [owner, title] of Object.entries(titles)) assert.equal(body.includes(title), owner === party, `${party} ${owner === party ? 'sees' : 'does not see'} ${title}`);
     }
     assert.match((await app.get(shared.agent!.href)).body, /Nothing is needed from you right now\./);
@@ -75,14 +84,47 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
     const done = (await app.get(shared.buyer!.href)).body;
     assert.match(done, /Nothing is needed from you right now\./);
     assert.ok(!done.includes(titles.buyer));
+    assert.ok((await app.get(shared.seller!.href)).body.includes('1 item is still open with the lender and 2 with the title company.'), 'the seller no longer counts the buyer');
 
     // A wrong, missing or guessed token, or an unknown party, looks exactly like any unknown page.
     const unknown = await app.get('/no-such-page');
     assert.equal(unknown.status, 404);
-    for (const path of [`/track/${randomBytes(16).toString('hex')}?party=buyer`, '/track/1004?party=buyer', '/track/?party=buyer', '/track?party=buyer', `/track/${shared.buyer!.token}x?party=buyer`, `/track/${shared.buyer!.token}?party=seller`, `/track/${shared.buyer!.token}`]) {
+    for (const path of [`/track/${randomBytes(16).toString('hex')}?party=buyer`, '/track/1004?party=buyer', '/track/?party=buyer', '/track?party=buyer', `/track/${shared.buyer!.token}x?party=buyer`, `/track/${shared.buyer!.token}?party=title`, `/track/${shared.buyer!.token}`]) {
       const answer = await app.get(path);
       assert.equal(answer.status, 404, `${path} is not found`);
       assert.equal(answer.body, unknown.body, `${path} reveals nothing`);
+    }
+  } finally {
+    app.stop();
+  }
+});
+
+test('unit:tracker — a file without a commitment says so, and only a file with nothing open says everything is done', async () => {
+  const app = await start();
+  try {
+    // File 1004 has no commitment yet: no page may claim nothing is open.
+    for (const [party, { href }] of Object.entries(links((await app.get('/files/1004')).body))) {
+      const body = (await app.get(href)).body;
+      assert.match(body, /We are still waiting on the title commitment\./, `${party} is told the commitment is awaited`);
+      assert.doesNotMatch(body, /still open with|Everything on this file is done|nothing open|Nothing is open/, `${party} is not told nothing is open`);
+    }
+    // File 1001 has one open task, the seller's: the others are told its count, the seller sees it and that no one else has anything open.
+    const open = links((await app.get('/files/1001')).body);
+    for (const party of ['buyer', 'lender', 'agent']) {
+      const body = (await app.get(open[party]!.href)).body;
+      assert.match(body, /1 item is still open with the seller\./, `${party} is told the seller has one item`);
+      assert.ok(!body.includes('Property taxes'), `${party} does not see the seller's task`);
+    }
+    const seller = (await app.get(open.seller!.href)).body;
+    assert.match(seller, /<li>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/li>/);
+    assert.match(seller, /Nothing is open with anyone else\./);
+    assert.doesNotMatch(seller, /Everything on this file is done|still open with/);
+    // File 1003 has every task done: only then does a page say everything is done.
+    for (const [party, { href }] of Object.entries(links((await app.get('/files/1003')).body))) {
+      const body = (await app.get(href)).body;
+      assert.match(body, /Everything on this file is done\./, `${party} is told everything is done`);
+      assert.match(body, /Nothing is needed from you right now\./);
+      assert.doesNotMatch(body, /still open with|waiting on the title commitment/);
     }
   } finally {
     app.stop();
@@ -96,7 +138,7 @@ test('unit:tracker — tokens are random 128-bit values, one per file, not deriv
     const page = (await first.get('/files/1001')).body;
     const shared = links(page);
     const tokens = new Set(Object.values(shared).map(each => each.token));
-    assert.equal(tokens.size, 1, 'one token per file, shared by its three links');
+    assert.equal(tokens.size, 1, 'one token per file, shared by its four links');
     before = [...tokens][0]!;
     assert.match(before, /^[0-9a-f]{32}$/, '128 bits as 32 hex digits');
     assert.ok(!before.includes('1001'));

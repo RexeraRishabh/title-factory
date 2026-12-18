@@ -2,11 +2,26 @@ import { randomBytes } from 'node:crypto';
 import { statuses, stepStates, type File } from '../files.ts';
 import { type Feature, html } from '../feature.ts';
 import { settledFiles, tasks } from '../store.ts';
+import type { Owner, Task } from '../tasks.ts';
 import { date, escape, layout } from '../pages/layout.ts';
 
 /** The parties a file can be shared with, as the page names them. The agent owns no tasks, so their list is empty. */
-const parties = { buyer: 'buyer', lender: 'lender', agent: 'agent' } as const;
+const parties = { seller: 'seller', buyer: 'buyer', lender: 'lender', agent: 'agent' } as const;
 type Party = keyof typeof parties;
+
+/** Every task owner as the count line names them, in the order it lists them. */
+const holders: Record<Owner, string> = { seller: 'the seller', buyer: 'the buyer', lender: 'the lender', title: 'the title company' };
+
+/** One plain line on how many items everyone but the party still has open, without their details. */
+const othersLine = (open: Task[], party: Party, read: boolean): string => {
+  if (!read) return 'We are still waiting on the title commitment.';
+  if (!open.length) return 'Everything on this file is done.';
+  const counts = (Object.keys(holders) as Owner[]).filter(owner => owner !== party)
+    .map(owner => [holders[owner], open.filter(task => task.owner === owner).length] as const).filter(([, count]) => count);
+  if (!counts.length) return 'Nothing is open with anyone else.';
+  const parts = counts.map(([holder, count], index) => index ? `${count} with ${holder}` : `${count} ${count === 1 ? 'item is' : 'items are'} still open with ${holder}`);
+  return `${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`;
+};
 
 /** Each file's share token by file id: 128 random bits, made the first time the file page shows its links. */
 const tokens = new Map<string, string>();
@@ -17,11 +32,11 @@ const tokenFor = (file: File): string => {
 
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
-/** A party's read-only page: where the file stands, what is needed from them, and how much the title company still has open. */
+/** A party's read-only page: where the file stands, what is needed from them, and how many items everyone else still has open. */
 const trackerPage = (file: File, party: Party): string => {
-  const open = (tasks.get(file.id) ?? []).filter(task => !task.done);
+  const all = tasks.get(file.id) ?? [];
+  const open = all.filter(task => !task.done);
   const theirs = open.filter(task => task.owner === party);
-  const ours = open.filter(task => task.owner === 'title').length;
   const current = statuses.find(status => status.id === file.status)!;
   return layout(`${file.property} — closing status`, `<p class="for">Closing status for the ${parties[party]}</p>
 <h1>${escape(file.property)}</h1>
@@ -30,7 +45,7 @@ const trackerPage = (file: File, party: Party): string => {
 ${theirs.length ? `<ul>
 ${theirs.map(task => `<li>${escape(task.title)} by ${date(task.due)}.</li>`).join('\n')}
 </ul>` : '<p>Nothing is needed from you right now.</p>'}
-<p>${ours ? `The title company is working on ${ours} ${ours === 1 ? 'item' : 'items'}.` : 'The title company has nothing open.'}</p>
+<p>${othersLine(open, party, all.length > 0)}</p>
 <h2>Progress</h2>
 <ol>
 ${stepStates(file.status).map(step => `<li class="${step.state}">${step.label} — ${stateWords[step.state]}</li>`).join('\n')}

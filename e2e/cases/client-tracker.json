@@ -1,7 +1,7 @@
 {
   "id": "client-tracker",
-  "title": "Each party's status link shows where the file stands and only what is needed from them",
-  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, and says nothing is needed when that party has no open task. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and says the title company is working on 2 items, without their details.",
+  "title": "Each party's status link, the seller's included, shows where the file stands, only what is needed from them, and how many items are open with others",
+  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, says nothing is needed from that party, and says 1 item is still open with the seller. The seller's link lists the seller's open task as a plain sentence and says nothing is open with anyone else. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and counts what is open with the seller, the lender and the title company, without their details.",
   "feature": "Client tracker",
   "tags": [
     "tracker",
@@ -57,6 +57,12 @@
     },
     {
       "kind": "browser",
+      "name": "the agent is told what is open with others",
+      "action": "expectText",
+      "text": "1 item is still open with the seller."
+    },
+    {
+      "kind": "browser",
       "name": "open the file's page again",
       "action": "open",
       "path": "/files/1001"
@@ -79,6 +85,51 @@
       "name": "the lender has nothing to do",
       "action": "expectText",
       "text": "Nothing is needed from you right now."
+    },
+    {
+      "kind": "browser",
+      "name": "the lender is told what is open with others",
+      "action": "expectText",
+      "text": "1 item is still open with the seller."
+    },
+    {
+      "kind": "browser",
+      "name": "open the file's page for the seller's link",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "open the seller's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Seller's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller's page says who it is for",
+      "action": "expectText",
+      "text": "Closing status for the seller"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller's list of what is needed is shown",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What we need from you"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller's open task is a plain sentence",
+      "action": "expectText",
+      "text": "Property taxes that are due must be paid by",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "no one else has anything open",
+      "action": "expectText",
+      "text": "Nothing is open with anyone else."
     },
     {
       "kind": "browser",
@@ -142,9 +193,9 @@
     },
     {
       "kind": "browser",
-      "name": "the title company's work is a count",
+      "name": "what is open with others is a count",
       "action": "expectText",
-      "text": "The title company is working on 2 items."
+      "text": "6 items are still open with the seller, 1 with the lender and 2 with the title company."
     },
     {
       "kind": "browser",
