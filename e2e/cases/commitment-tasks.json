@@ -29,7 +29,7 @@
       "name": "every Schedule B-I requirement is an open task",
       "action": "expectText",
       "role": "heading",
-      "text": "What is blocking (10)"
+      "text": "10 things still block closing"
     },
     {
       "kind": "browser",
@@ -96,7 +96,7 @@
       "name": "one fewer task is blocking",
       "action": "expectText",
       "role": "heading",
-      "text": "What is blocking (9)"
+      "text": "9 things still block closing"
     },
     {
       "kind": "browser",
@@ -124,7 +124,7 @@
       "name": "the task is blocking again",
       "action": "expectText",
       "role": "heading",
-      "text": "What is blocking (10)"
+      "text": "10 things still block closing"
     },
     {
       "kind": "browser",

@@ -1,0 +1,185 @@
+{
+  "id": "clear-to-close",
+  "title": "A file moves to Clear to close when its last requirement is done",
+  "description": "A file that is clearing issues shows how many things still block closing, each as a plain-English line. Marking the last one done moves the file to Clear to close and the page says nothing is blocking it; reopening a task moves it back and lists the blocker again. The file list shows the new status both times.",
+  "feature": "Clear to close",
+  "tags": [
+    "tasks",
+    "status"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open a file that is clearing issues",
+      "action": "open",
+      "path": "/files/1007"
+    },
+    {
+      "kind": "browser",
+      "name": "the file is clearing issues",
+      "action": "expectText",
+      "text": "Clearing issues — now",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "the page counts what blocks closing",
+      "action": "expectText",
+      "role": "heading",
+      "text": "10 things still block closing"
+    },
+    {
+      "kind": "browser",
+      "name": "an open requirement is a plain-English line",
+      "action": "expectText",
+      "text": "The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 1 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: A court judgment against the seller must be paid off"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 2 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The homeowners association must confirm what is owed"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 3 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 4 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The seller must confirm a name that differs in the records"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 5 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: Property taxes that are due must be paid"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 6 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The buyer's new loan papers must be signed and recorded"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 7 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The seller must sign a sworn statement about the home"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 8 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The buyer must pay the purchase price"
+    },
+    {
+      "kind": "browser",
+      "name": "mark requirement 9 done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The title insurance fees must be paid"
+    },
+    {
+      "kind": "browser",
+      "name": "one requirement is left",
+      "action": "expectText",
+      "role": "heading",
+      "text": "1 thing still blocks closing"
+    },
+    {
+      "kind": "browser",
+      "name": "the file is still clearing issues",
+      "action": "expectText",
+      "text": "Clearing issues — now",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "mark the last requirement done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The seller must sign the deed that transfers the home"
+    },
+    {
+      "kind": "browser",
+      "name": "the page says the file is clear to close",
+      "action": "expectText",
+      "text": "Nothing is blocking this file. Clear to close."
+    },
+    {
+      "kind": "browser",
+      "name": "the file moved to Clear to close by itself",
+      "action": "expectText",
+      "text": "Clear to close — now",
+      "exact": false
+    },
+    {
+      "kind": "command",
+      "name": "the file list shows the file as Clear to close",
+      "run": "node -e \"fetch(new URL('/', process.env.TARGET_URL)).then(r => r.text()).then(body => process.exit(/>5810 Old Quarry Road, Franklin, TN 37064<\\/a><span>[^<]* · Clear to close<\\/span>/.test(body) ? 0 : 1))\"",
+      "timeoutSeconds": 60
+    },
+    {
+      "kind": "browser",
+      "name": "reopen a task",
+      "action": "click",
+      "role": "button",
+      "text": "Reopen: The homeowners association must confirm what is owed"
+    },
+    {
+      "kind": "browser",
+      "name": "the reopened task blocks closing again",
+      "action": "expectText",
+      "role": "heading",
+      "text": "1 thing still blocks closing"
+    },
+    {
+      "kind": "browser",
+      "name": "and it is listed as the next step",
+      "action": "expectText",
+      "text": "Next step: The homeowners association must confirm what is owed",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the file is back in Clearing issues",
+      "action": "expectText",
+      "text": "Clearing issues — now",
+      "exact": false
+    },
+    {
+      "kind": "command",
+      "name": "the file list shows the file as Clearing issues again",
+      "run": "node -e \"fetch(new URL('/', process.env.TARGET_URL)).then(r => r.text()).then(body => process.exit(/>5810 Old Quarry Road, Franklin, TN 37064<\\/a><span>[^<]* · Clearing issues<\\/span>/.test(body) ? 0 : 1))\"",
+      "timeoutSeconds": 60
+    }
+  ]
+}
