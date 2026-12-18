@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import net from 'node:net';
+
+const root = new URL('..', import.meta.url);
+
+/** The app started through npm start on a free port; `stop` ends it. */
+const start = async () => {
+  const port = await new Promise<number>(resolve => {
+    const probe = net.createServer().listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as net.AddressInfo;
+      probe.close(() => resolve(port));
+    });
+  });
+  const served = spawn('npm start', { cwd: root, shell: true, detached: true, stdio: 'ignore', env: { ...process.env, PORT: String(port) } });
+  const origin = `http://127.0.0.1:${port}`;
+  let ready = null;
+  for (let tries = 0; !ready && tries < 100; tries++) ready = await fetch(origin).catch(() => new Promise<null>(resolve => setTimeout(resolve, 100, null)));
+  assert.ok(ready, 'the server answers');
+  const get = async (path: string) => { const response = await fetch(origin + path); return { status: response.status, body: await response.text() }; };
+  const post = (path: string, fields: Record<string, string>) => {
+    const body = new FormData();
+    for (const [name, value] of Object.entries(fields)) body.set(name, value);
+    return fetch(origin + path, { method: 'POST', body, redirect: 'manual' });
+  };
+  return { get, post, stop: () => process.kill(-served.pid!) };
+};
+
+/** The share links on a file's page, by party. */
+const links = (page: string): Record<string, { token: string; href: string }> =>
+  Object.fromEntries([...page.matchAll(/href="(\/track\/([^"?]+)\?party=(\w+))"/g)].map(([, href, token, party]) => [party, { token: token!, href: href!.replaceAll('&amp;', '&') }]));
+
+test('unit:tracker — each party\'s page shows only its own open tasks, never amounts, wording, controls or staff links', async () => {
+  const app = await start();
+  try {
+    // File 1004 gets the sample commitment (buyer 1, lender 1, title 2, seller the rest) and a confirmed payoff.
+    assert.equal((await app.post('/files/1004/commitment', { sample: '1' })).status, 303);
+    const payoffAt = (await app.get('/files/1004')).body.match(/action="(\/files\/1004\/tasks\/\d+\/payoff)"/)![1]!;
+    assert.equal((await app.post(payoffAt, { sample: '1' })).status, 303);
+    assert.equal((await app.post(`${payoffAt}/confirm`, { amount: '187436.52', goodThrough: '2027-01-15', perDiem: '41.37' })).status, 303);
+    const filePage = (await app.get('/files/1004')).body;
+    assert.match(filePage, /\$187,436\.52/, 'the staff page holds the payoff the tracker must hide');
+
+    const shared = links(filePage);
+    assert.deepEqual(Object.keys(shared).sort(), ['agent', 'buyer', 'lender']);
+    const sources = [...filePage.matchAll(/From the commitment: <q>([^<]+)<\/q>/g)].map(match => match[1]!);
+    assert.ok(sources.length >= 8, 'the file has its requirements');
+    const titles = { buyer: 'The buyer must pay the purchase price', lender: 'The buyer&#39;s new loan papers must be signed and recorded' };
+    const sellerTitles = ['The seller must sign the deed that transfers the home', 'The seller&#39;s old mortgage must be paid off at closing', 'Property taxes that are due must be paid'];
+    const titleTitles = ['The title insurance fees must be paid', 'The homeowners association must confirm what is owed'];
+
+    for (const [party, { href }] of Object.entries(shared)) {
+      const { status, body } = await app.get(href);
+      assert.equal(status, 200, `${party} page answers`);
+      assert.match(body, /9 Larkspur Court, Asheville, NC 28801/);
+      assert.match(body, /What we need from you/);
+      assert.match(body, /The title company is working on 2 items\./);
+      assert.match(body, /Clearing issues — now/);
+      for (const step of ['Opened', 'Title search', 'Commitment issued', 'Clear to close', 'Closed', 'Recorded']) assert.match(body, new RegExp(`${step} — (done|upcoming)`));
+      assert.match(body, /<meta name="viewport" content="width=device-width, initial-scale=1">/, 'readable on a phone');
+      assert.doesNotMatch(body, /\$|187,436|Payoff|41\.37/, `${party} sees no amounts`);
+      for (const source of sources) assert.ok(!body.includes(source), `${party} sees no original wording: ${source}`);
+      assert.doesNotMatch(body, /From the commitment|<form|<button|<input|<select|<a\b|href=/, `${party} sees no controls and no links`);
+      for (const title of [...sellerTitles, ...titleTitles]) assert.ok(!body.includes(title), `${party} does not see ${title}`);
+      for (const [owner, title] of Object.entries(titles)) assert.equal(body.includes(title), owner === party, `${party} ${owner === party ? 'sees' : 'does not see'} ${title}`);
+    }
+    assert.match((await app.get(shared.agent!.href)).body, /Nothing is needed from you right now\./);
+    assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /Nothing is needed from you/);
+
+    // Done tasks leave the list: marking the buyer's task done empties it.
+    const buyerTask = filePage.match(/action="(\/files\/1004\/tasks\/\d+)\/done"><button class="quiet" aria-label="Mark done: The buyer must pay/)![1]!;
+    assert.equal((await app.post(`${buyerTask}/done`, {})).status, 303);
+    const done = (await app.get(shared.buyer!.href)).body;
+    assert.match(done, /Nothing is needed from you right now\./);
+    assert.ok(!done.includes(titles.buyer));
+
+    // A wrong, missing or guessed token, or an unknown party, looks exactly like any unknown page.
+    const unknown = await app.get('/no-such-page');
+    assert.equal(unknown.status, 404);
+    for (const path of [`/track/${randomBytes(16).toString('hex')}?party=buyer`, '/track/1004?party=buyer', '/track/?party=buyer', '/track?party=buyer', `/track/${shared.buyer!.token}x?party=buyer`, `/track/${shared.buyer!.token}?party=seller`, `/track/${shared.buyer!.token}`]) {
+      const answer = await app.get(path);
+      assert.equal(answer.status, 404, `${path} is not found`);
+      assert.equal(answer.body, unknown.body, `${path} reveals nothing`);
+    }
+  } finally {
+    app.stop();
+  }
+});
+
+test('unit:tracker — tokens are random 128-bit values, one per file, not derived from the file id', async () => {
+  const first = await start();
+  let before: string;
+  try {
+    const page = (await first.get('/files/1001')).body;
+    const shared = links(page);
+    const tokens = new Set(Object.values(shared).map(each => each.token));
+    assert.equal(tokens.size, 1, 'one token per file, shared by its three links');
+    before = [...tokens][0]!;
+    assert.match(before, /^[0-9a-f]{32}$/, '128 bits as 32 hex digits');
+    assert.ok(!before.includes('1001'));
+    assert.equal(links((await first.get('/files/1001')).body).buyer!.token, before, 'the file keeps its token');
+    assert.notEqual(links((await first.get('/files/1002')).body).buyer!.token, before, 'each file has its own');
+  } finally {
+    first.stop();
+  }
+  const second = await start();
+  try {
+    assert.notEqual(links((await second.get('/files/1001')).body).buyer!.token, before, 'the same file gets a fresh random token');
+  } finally {
+    second.stop();
+  }
+});

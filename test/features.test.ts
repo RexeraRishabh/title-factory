@@ -51,10 +51,13 @@ test('unit:features — each listed feature\'s routes answer through npm start',
     // The sample commitment gives file 1004 an HOA task (1) and a payoff task (2), which the payoff and estoppel examples use.
     assert.equal((await send('POST', '/files/1004/commitment')).status, 303);
 
+    // A share link's token is random, so its example is the one file 1001's page offers.
+    const shared = (await (await send('GET', '/files/1001')).text()).match(/href="(\/track\/[^"]+)"/)![1]!.replaceAll('&amp;', '&');
+
     let answered = 0;
     for (const feature of features) {
       for (const route of feature.routes ?? []) {
-        const response = await send(route.method, route.example);
+        const response = await send(route.method, route.example.startsWith('/track/') ? shared : route.example);
         const page = await response.text();
         assert.ok(route.method === 'GET' ? response.status === 200 : [200, 303].includes(response.status), `${feature.name}: ${route.method} ${route.example} answers (got ${response.status})`);
         assert.doesNotMatch(page, /Page not found/);
