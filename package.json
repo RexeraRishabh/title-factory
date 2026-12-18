@@ -1,0 +1,21 @@
+{
+  "name": "title-factory",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RexeraRishabh/title-factory.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/RexeraRishabh/title-factory/issues"
+  },
+  "homepage": "https://github.com/RexeraRishabh/title-factory#readme"
+}
