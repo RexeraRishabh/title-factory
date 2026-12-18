@@ -10,9 +10,14 @@ import { features } from './index.ts';
 const sampleCommitment = new URL('../../data/samples/commitment/maple-street.pdf', import.meta.url);
 const revisedSample = new URL('../../data/samples/commitment/maple-street-revised.pdf', import.meta.url);
 
-/** What the last revised commitment changed, said once until dismissed: five rows, the rest under a count. */
-const revisionSummary = ({ file, address }: FilePage): string => {
-  const revision = revisions.get(file.id);
+/** Whether the file has tasks and none is open, said once on the page: in the revision summary while it shows, otherwise on its own. */
+const clearWords = ({ file, tasks }: FilePage): string =>
+  tasks.length && tasks.every(task => task.done) ? `Nothing is blocking this file.${file.status === 'clear-to-close' ? ' Clear to close.' : ''}` : '';
+
+/** What the last revised commitment changed, said once until dismissed: five rows, the rest under a count. It is the page's one banner, so it carries whether the file is clear and steps aside while an upload problem shows. */
+const revisionSummary = (page: FilePage): string => {
+  const { file, address } = page;
+  const revision = !page.problem && revisions.get(file.id);
   if (!revision) return '';
   const { kept, replaced, added, dropped } = revision;
   const counts = [[kept, 'keeps'], [replaced.length, 'replaces'], [added.length, 'adds'], [dropped.length, 'drops']].filter(([count]) => count) as [number, string][];
@@ -23,7 +28,7 @@ const revisionSummary = ({ file, address }: FilePage): string => {
     ...dropped.map(title => `Dropped: ${escape(title)}`),
   ].map(row => `\n<p>${row}</p>`);
   return `<div class="notice revision">
-<p><strong>The revised commitment ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}.</strong></p>${rows.slice(0, 5).join('')}${rows.length > 5 ? `
+<p><strong>The revised commitment ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}.${clearWords(page) && ` ${clearWords(page)}`}</strong></p>${rows.slice(0, 5).join('')}${rows.length > 5 ? `
 <details><summary>Show ${rows.length - 5} more changes</summary>${rows.slice(5).join('')}
 </details>` : ''}
 <form method="post" action="${address}/revision/dismiss"><button class="quiet">Dismiss</button></form>
@@ -32,7 +37,7 @@ const revisionSummary = ({ file, address }: FilePage): string => {
 };
 
 /** The tasks still blocking closing, then those done, each with its owner, due date, source and every feature's part. */
-const taskList = (page: FilePage): string => {
+const taskList = (page: FilePage, summarized: boolean): string => {
   const { file, tasks, address } = page;
   const open = tasks.filter(task => !task.done);
   const done = tasks.filter(task => task.done);
@@ -58,7 +63,7 @@ ${rows.slice(5).map(item).join('\n')}
 </ul>
 </details>` : ''}`;
   return tasks.length ? `${next ? `<h2>${open.length} ${open.length === 1 ? 'thing still blocks' : 'things still block'} closing</h2>
-${list(open)}` : `<p class="notice clear">Nothing is blocking this file.${file.status === 'clear-to-close' ? ' Clear to close.' : ''}</p>`}${done.length ? `
+${list(open)}` : summarized ? '' : `<p class="notice clear">${clearWords(page)}</p>`}${done.length ? `
 <h2>Done (${done.length})</h2>
 <div class="finished">
 ${list(done)}
@@ -119,13 +124,16 @@ export const commitmentTasks: Feature = {
     'no-requirements': 'This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.',
   },
   /** The task list, then the commitment upload that makes it. */
-  fileSection: page => `${revisionSummary(page)}${taskList(page)}<h2>Add title commitment</h2>
+  fileSection: page => {
+    const summary = revisionSummary(page);
+    return `${summary}${taskList(page, !!summary)}<h2>Add title commitment</h2>
 <p>${page.tasks.length ? 'A revised commitment keeps the tasks it still lists, done or not, and adds its new requirements.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
 <form method="post" action="${page.address}/commitment" enctype="multipart/form-data">
 <div class="field"><label for="commitment">Commitment PDF</label><input id="commitment" type="file" name="commitment" accept="application/pdf" required></div>
 <p class="actions"><button>Add title commitment</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample commitment</button>${page.tasks.length ? '<button name="sample" value="revised" formnovalidate class="quiet">Use the revised sample commitment</button>' : ''}</p>
 </form>
-`,
+`;
+  },
   styles: `
   .task span { display: block; color: var(--quiet); overflow-wrap: anywhere; }
   .task p { margin: 4px 0; }
