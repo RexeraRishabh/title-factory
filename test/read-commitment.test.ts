@@ -171,6 +171,7 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     assert.ok(shownTasks(allDone).every(task => task.done));
 
     const viaSample = new FormData();
+    viaSample.set('commitment', new Blob([]), '');
     viaSample.set('sample', '1');
     assert.equal((await post('/files/1003/commitment', viaSample)).status, 303);
     assert.equal((await upload('1004', pdf('maple-street'))).status, 404, 'an unknown file is not found');
