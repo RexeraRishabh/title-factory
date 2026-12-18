@@ -10,7 +10,7 @@ ${files.map(file => `<li><a href="/files/${encodeURIComponent(file.id)}">${escap
 
 /** The list shows five files; the rest open under a count. */
 export const homePage = (files: File[]): string => layout('Clear to Close', `<h1>Clear to Close</h1>
-<p><a href="/files/new">New file from contract</a></p>
+<p><a href="/files/new">New file from contract</a> · <a href="/risk">Risk radar</a></p>
 ${rows(files.slice(0, 5))}
 ${files.length > 5 ? `<details>
 <summary>Show all ${files.length} files</summary>

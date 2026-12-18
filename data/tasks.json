@@ -1,0 +1,19 @@
+{
+  "1001": [
+    { "source": "Payment in full and release of the Mortgage from Harold Pruitt and June Pruitt to First Federal Savings Bank of Ohio.", "done": true },
+    { "source": "Payment of real estate taxes due and payable for the first half of 2026.", "done": false }
+  ],
+  "1006": [
+    { "source": "Satisfaction of the Mortgage from Renee Castellano to Lakeshore Federal Bank.", "done": true },
+    { "source": "Obtain an estoppel letter from the Wexford Lofts Condominium Association showing all assessments paid through closing.", "done": false }
+  ],
+  "1007": [
+    { "source": "Satisfaction of the judgment entered against Quarry Ridge Builders LLC in favor of Stone Supply Co. in the Williamson County Chancery Court.", "done": false },
+    { "source": "Furnish a certified copy of the operating agreement of Quarry Ridge Builders LLC and a resolution authorizing the sale.", "done": false },
+    { "source": "Warranty deed from Quarry Ridge Builders LLC to Samuel Adeyemi and Ife Adeyemi.", "done": true }
+  ],
+  "1008": [
+    { "source": "Owner's affidavit as to possession and no unpaid work, signed by the sellers.", "done": true },
+    { "source": "Payment in full and release of the Mortgage from Bernard Fenwick and Ada Fenwick to Coastal Plains Bank.", "done": false }
+  ]
+}

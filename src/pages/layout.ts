@@ -43,6 +43,10 @@ const style = `
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
   .task form { margin: 8px 0 0; }
+  .risks em { font-style: normal; font-size: 13px; padding: 1px 8px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
+  .risks .at-risk { color: var(--warn); }
+  .risks .watch { color: var(--accent); }
+  .risks .on-track { color: var(--done); }
 `;
 
 export const layout = (title: string, body: string): string => `<!doctype html>

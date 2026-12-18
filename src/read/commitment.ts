@@ -50,6 +50,12 @@ const needsReview = { kind: 'needs-review', owner: 'title', daysBeforeClosing: 7
   title: 'A requirement we could not put in plain English',
   explanation: 'We did not recognise this requirement. Read the original wording and decide who handles it.' } as const;
 
+/** One requirement's wording in plain English; wording no rule recognises becomes needs-review. */
+export const requirementFor = (source: string): Requirement => {
+  const { when, ...rule } = rules.find(rule => rule.when.every(pattern => pattern.test(source))) ?? { ...needsReview, when: [] };
+  return { ...rule, source };
+};
+
 const schedule = (part: string) => new RegExp(`schedule\\s+b\\s*[-,–—]?\\s*(?:part|section)?\\s*(?:${part})\\b`, 'i');
 /** "1." or "(a)" at the start of a line opens a requirement. */
 const marker = /^\s*(?:\d{1,2}[.)]|\([a-z]\))\s+/;
@@ -69,8 +75,5 @@ export const readCommitment = (text: string): Requirement[] | null => {
     if (marker.test(line) || !items.length) items.push(line.replace(marker, ''));
     else items[items.length - 1] += ` ${line}`;
   }
-  return items.map(item => item.replace(/\s+/g, ' ').trim()).filter(Boolean).map(source => {
-    const { when, ...rule } = rules.find(rule => rule.when.every(pattern => pattern.test(source))) ?? { ...needsReview, when: [] };
-    return { ...rule, source };
-  });
+  return items.map(item => item.replace(/\s+/g, ' ').trim()).filter(Boolean).map(requirementFor);
 };

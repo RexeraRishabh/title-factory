@@ -51,6 +51,11 @@
       "name": "New file from contract",
       "url": "/files/new",
       "traps": []
+    },
+    {
+      "name": "Risk radar",
+      "url": "/risk",
+      "traps": []
     }
   ]
 }

@@ -1,0 +1,31 @@
+{
+  "id": "risk-radar",
+  "title": "The risk radar ranks open files by risk of missing closing",
+  "description": "From the file list a manager opens the Risk radar. It lists every file not yet closed, most at risk first, each labelled at risk, watch or on track. An at-risk or watch file says what is blocking, how many days remain and the one next action, and links to the file. Closed and recorded files are not listed. Files 1006, 1007 and 1008 are at risk for different reasons; 1002 and 1004 are on track.",
+  "feature": "Risk radar",
+  "tags": [
+    "risk"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    { "kind": "browser", "name": "open the file list", "action": "open", "path": "/" },
+    { "kind": "browser", "name": "open the risk radar from the file list", "action": "click", "role": "link", "text": "Risk radar" },
+    { "kind": "browser", "name": "the page is the risk radar", "action": "expectText", "role": "heading", "text": "Risk radar" },
+    { "kind": "browser", "name": "an at-risk file names the HOA estoppel and the days left", "action": "expectText", "text": "HOA estoppel still outstanding, closing in", "exact": false },
+    { "kind": "browser", "name": "and its next action", "action": "expectText", "text": "Next: Call the association for the estoppel letter" },
+    { "kind": "browser", "name": "a second at-risk file names the judgment payoff", "action": "expectText", "text": "Judgment payoff and 1 more still outstanding, closing in", "exact": false },
+    { "kind": "browser", "name": "and its next action", "action": "expectText", "text": "Next: Get the payoff figure from the judgment creditor" },
+    { "kind": "browser", "name": "a third at-risk file names the mortgage payoff letter", "action": "expectText", "text": "Mortgage payoff letter still outstanding, closing in", "exact": false },
+    { "kind": "browser", "name": "and its next action", "action": "expectText", "text": "Next: Order the payoff letter from the seller's lender" },
+    {
+      "kind": "command",
+      "name": "the radar ranks the files with the right label, reason and days left, and leaves out closed and recorded files",
+      "run": "node -e \"const days = n => n + ' days'; fetch(new URL('/risk', process.env.TARGET_URL)).then(r => r.text()).then(body => { const rows = body.split('<li>').slice(1); const row = id => rows.findIndex(r => r.includes('href=\\\"/files/' + id + '\\\"')); const shows = (id, label, text) => [0, 1].some(ago => rows[row(id)].includes('<em class=\\\"' + label.replace(' ', '-') + '\\\">' + label + '</em>') && rows[row(id)].includes(text(ago))); const ok = shows('1006', 'at risk', ago => 'HOA estoppel still outstanding, closing in ' + days(8 - ago)) && shows('1007', 'at risk', ago => 'Judgment payoff and 1 more still outstanding, closing in ' + days(11 - ago)) && shows('1008', 'at risk', ago => 'Mortgage payoff letter still outstanding, closing in ' + days(13 - ago)) && shows('1002', 'on track', ago => 'Nothing outstanding, closing in ' + days(31 - ago)) && shows('1004', 'on track', ago => 'Nothing outstanding, closing in ' + days(38 - ago)) && row('1009') < 0 && row('1010') < 0 && row('1006') < row('1007') && row('1007') < row('1008') && row('1008') < row('1002') && row('1002') < row('1004'); process.exit(ok ? 0 : 1); })\"",
+      "timeoutSeconds": 60
+    },
+    { "kind": "browser", "name": "open an at-risk file from the radar", "action": "click", "role": "link", "text": "305 Wexford Avenue, Unit 12, Minneapolis, MN 55408" },
+    { "kind": "browser", "name": "the file page opens with what is blocking", "action": "expectText", "text": "Next step: The homeowners association must confirm what is owed", "exact": false }
+  ]
+}
