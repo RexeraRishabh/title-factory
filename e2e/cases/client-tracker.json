@@ -1,0 +1,156 @@
+{
+  "id": "client-tracker",
+  "title": "Each party's status link shows where the file stands and only what is needed from them",
+  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, and says nothing is needed when that party has no open task. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and says the title company is working on 2 items, without their details.",
+  "feature": "Client tracker",
+  "tags": [
+    "tracker",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open a file's page",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "open the agent's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Agent's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the page is headed by the property",
+      "action": "expectText",
+      "role": "heading",
+      "text": "418 Maple Street, Columbus, OH 43215"
+    },
+    {
+      "kind": "browser",
+      "name": "the page says who it is for",
+      "action": "expectText",
+      "text": "Closing status for the agent"
+    },
+    {
+      "kind": "browser",
+      "name": "the current step is marked",
+      "action": "expectText",
+      "text": "Clearing issues — now"
+    },
+    {
+      "kind": "browser",
+      "name": "a later step is upcoming",
+      "action": "expectText",
+      "text": "Recorded — upcoming"
+    },
+    {
+      "kind": "browser",
+      "name": "the agent has nothing to do",
+      "action": "expectText",
+      "text": "Nothing is needed from you right now."
+    },
+    {
+      "kind": "browser",
+      "name": "open the file's page again",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "open the lender's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Lender's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the lender's page says who it is for",
+      "action": "expectText",
+      "text": "Closing status for the lender"
+    },
+    {
+      "kind": "browser",
+      "name": "the lender has nothing to do",
+      "action": "expectText",
+      "text": "Nothing is needed from you right now."
+    },
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract, which closes on Jan 22, 2027",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "open the buyer's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Buyer's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer's page says who it is for",
+      "action": "expectText",
+      "text": "Closing status for the buyer"
+    },
+    {
+      "kind": "browser",
+      "name": "the closing date is shown",
+      "action": "expectText",
+      "text": "Closing Jan 22, 2027.",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the list of what is needed is shown",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What we need from you"
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer's one task is a plain sentence",
+      "action": "expectText",
+      "text": "The buyer must pay the purchase price by Jan 21, 2027."
+    },
+    {
+      "kind": "browser",
+      "name": "the title company's work is a count",
+      "action": "expectText",
+      "text": "The title company is working on 2 items."
+    },
+    {
+      "kind": "browser",
+      "name": "the file is clearing issues",
+      "action": "expectText",
+      "text": "Clearing issues — now"
+    }
+  ]
+}

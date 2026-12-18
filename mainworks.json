@@ -38,6 +38,11 @@
       "traps": []
     },
     {
+      "name": "Client tracker",
+      "url": "/files/1001",
+      "traps": []
+    },
+    {
       "name": "Commitment tasks",
       "url": "/files/1001",
       "traps": []

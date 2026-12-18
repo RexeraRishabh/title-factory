@@ -1,4 +1,5 @@
 import type { Feature } from '../feature.ts';
+import { clientTracker } from './client-tracker.ts';
 import { commitmentTasks } from './commitment-tasks.ts';
 import { contingencyDeadlines } from './contingency-deadlines.ts';
 import { filePageFeature } from './file-page.ts';
@@ -19,6 +20,7 @@ export const features: Feature[] = [
   commitmentTasks,
   payoffLetter,
   filePageFeature,
+  clientTracker,
   home,
   riskRadar,
   version,
