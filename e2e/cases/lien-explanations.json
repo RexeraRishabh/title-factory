@@ -1,7 +1,7 @@
 {
   "id": "lien-explanations",
   "title": "Each lien and judgment on a file says who is owed, how much, what it is and how to clear it",
-  "description": "A closer opens file 1008, whose commitment lists a mechanic's lien, an unpaid HOA assessment lien, a federal tax lien, a money judgment and a hospital lien. Each known lien is titled by its kind and shows the creditor, the amount and the recording reference read from the requirement, a plain-English explanation of that kind and the step to clear it, with the commitment's wording behind a collapsed summary so no fact shows twice. The hospital lien is not a kind the app knows, so its original wording stays in view and it is marked Needs review.",
+  "description": "A closer opens file 1008, whose commitment lists a mechanic's lien, an unpaid HOA assessment lien, a federal tax lien, a money judgment and a hospital lien. Each known lien is titled by its kind and shows the creditor, the amount and the recording reference read from the requirement, a plain-English explanation of that kind and the step to clear it, with the commitment's wording behind a collapsed summary so no fact shows twice. The hospital lien is not a kind the app knows, so its original wording stays in view, it is marked Needs review, and its creditor, amount and reference are not repeated below the wording.",
   "feature": "Lien explanations",
   "tags": [
     "liens",
@@ -102,6 +102,12 @@
       "name": "and is marked Needs review",
       "action": "expectText",
       "text": "Needs review Read the wording above and decide how to clear this lien."
+    },
+    {
+      "kind": "command",
+      "name": "the unknown lien's creditor, amount and reference show once, in its wording, not again in a facts line",
+      "run": "node -e \"fetch(new URL('/files/1008', process.env.TARGET_URL)).then(r => r.text()).then(body => { const item = body.split('<li class=\\\"task\\\">').find(each => each.includes('Hospital Lien')) || ''; process.exit(item.includes('Needs review') && item.includes('Lien Book 215, Page 9') && !item.includes('Creditor:') ? 0 : 1); })\"",
+      "timeoutSeconds": 60
     }
   ]
 }

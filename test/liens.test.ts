@@ -58,8 +58,9 @@ test('unit:liens — on the file page each lien shows its creditor, amount, refe
       const item = items.find(each => each.includes(source));
       assert.ok(item, `the task with ${JSON.stringify(source)} is on the page`);
       const lien = lienOf(source);
-      assert.ok(item.includes(`Creditor: ${lien.creditor} · Amount: ${lien.amount} · Recorded: ${lien.reference}`), `its creditor, amount and reference show: ${item}`);
+      const facts = `Creditor: ${lien.creditor} · Amount: ${lien.amount} · Recorded: ${lien.reference}`;
       if (lien.kind) {
+        assert.ok(item.includes(facts), `its creditor, amount and reference show: ${item}`);
         assert.ok(item.includes(`<p>${lien.kind.explanation}</p>`) && item.includes(`To clear it: ${lien.kind.step}`), `a ${lien.kind.name} explains itself and the step to clear it`);
         assert.ok(!item.includes('Needs review'));
         assert.ok(item.includes(`${lien.kind.title}</strong>`), `a ${lien.kind.name} is titled by its kind`);
@@ -67,6 +68,7 @@ test('unit:liens — on the file page each lien shows its creditor, amount, refe
       } else {
         assert.ok(item.includes('Needs review') && !item.includes('To clear it:'), 'a kind not in the lookup is marked Needs review, with no made-up step');
         assert.ok(item.includes(`<span>From the commitment: <q>${source}</q></span>`), 'and its original wording stays in view');
+        assert.ok(!item.includes('Creditor:'), 'the wording in view already names the creditor, amount and reference, so they are not repeated');
       }
     }
     assert.ok(liens.some(source => !lienOf(source).kind), 'one lien on the file is of a kind not in the lookup');
