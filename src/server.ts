@@ -2,8 +2,11 @@ import http from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
-import { files, openFile } from './store.ts';
+import { statuses } from './files.ts';
+import { files, openFile, tasks } from './store.ts';
+import { tasksFor } from './tasks.ts';
 import { pdfText } from './read/pdf.ts';
+import { readCommitment } from './read/commitment.ts';
 import { readContract } from './read/contract.ts';
 import { filePage } from './pages/file.ts';
 import { homePage } from './pages/home.ts';
@@ -11,6 +14,13 @@ import { confirmPage, newFilePage } from './pages/new-file.ts';
 import { notFoundPage } from './pages/not-found.ts';
 
 const sampleContract = new URL('../data/samples/contract/linden-avenue.pdf', import.meta.url);
+const sampleCommitment = new URL('../data/samples/commitment/maple-street.pdf', import.meta.url);
+
+/** Why a document just added gave no tasks, by the name the file page's address carries. */
+const problems: Record<string, string> = {
+  unreadable: 'We could not read this file as a PDF, so no tasks were added. Choose the title commitment PDF.',
+  'no-requirements': 'This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.',
+};
 
 /** The commit this app was started from, read once: COMMIT_SHA, else git's checked-out commit, else "unknown". */
 const commit = process.env.COMMIT_SHA || (() => {
@@ -26,7 +36,7 @@ const formOf = (request: http.IncomingMessage): Promise<FormData> =>
   new Request('http://localhost', { method: 'POST', headers: request.headers as HeadersInit, body: Readable.toWeb(request) as ReadableStream, duplex: 'half' } as RequestInit).formData().catch(() => new FormData());
 
 http.createServer(async (request, response) => {
-  const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+  const { pathname: path, searchParams } = new URL(request.url ?? '/', 'http://localhost');
   const send = (status: number, page: string) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8' }).end(page);
   const go = (location: string) => response.writeHead(303, { location }).end();
 
@@ -50,7 +60,28 @@ http.createServer(async (request, response) => {
     }).id}`);
   }
   if (request.method === 'GET' && path === '/version') return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ commit }));
-  const file = files.find(file => path === `/files/${encodeURIComponent(file.id)}`);
-  const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : file && filePage(file);
+
+  const [, id, action, index, change] = path.match(/^\/files\/([^/]+)(?:\/(commitment|tasks\/(\d+)\/(done|reopen)))?$/) ?? [];
+  const file = files.find(file => encodeURIComponent(file.id) === id);
+  if (request.method === 'POST' && file && action) {
+    const address = `/files/${id}`;
+    if (action === 'commitment') {
+      const form = await formOf(request);
+      const upload = form.get('commitment');
+      const bytes = form.has('sample') ? readFileSync(sampleCommitment) : upload instanceof Blob ? new Uint8Array(await upload.arrayBuffer()) : new Uint8Array();
+      const text = await pdfText(bytes).catch(() => null);
+      const requirements = text === null ? null : readCommitment(text);
+      if (!requirements) return go(`${address}?problem=${text === null ? 'unreadable' : 'no-requirements'}`);
+      tasks.set(file.id, tasksFor(file, requirements));
+      if (statuses.findIndex(status => status.id === file.status) < statuses.findIndex(status => status.id === 'curative')) file.status = 'curative';
+      return go(address);
+    }
+    const task = tasks.get(file.id)?.[Number(index)];
+    if (task) {
+      task.done = change === 'done';
+      return go(address);
+    }
+  }
+  const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : file && !action ? filePage(file, tasks.get(file.id), problems[searchParams.get('problem') ?? '']) : undefined;
   send(page ? 200 : 404, page ?? notFoundPage());
 }).listen(Number(process.env.PORT) || 3000, '127.0.0.1');
