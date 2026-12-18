@@ -61,6 +61,11 @@
       "name": "Payoff letter",
       "url": "/files/1001",
       "traps": []
+    },
+    {
+      "name": "HOA estoppel",
+      "url": "/files/1004",
+      "traps": []
     }
   ]
 }

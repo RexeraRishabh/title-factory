@@ -46,6 +46,8 @@ const style = `
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
   .task form { margin: 8px 0 0; }
+  .estoppel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
   .read { margin: 8px 0 0; }
   .task .problem { margin: 8px 0 0; }
   .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }
