@@ -76,6 +76,11 @@
       "name": "Risk radar",
       "url": "/risk",
       "traps": []
+    },
+    {
+      "name": "Settlement draft",
+      "url": "/files/1001/settlement",
+      "traps": []
     }
   ]
 }

@@ -8,6 +8,7 @@ import { home } from './home.ts';
 import { newFile } from './new-file.ts';
 import { payoffLetter } from './payoff-letter.ts';
 import { riskRadar } from './risk-radar.ts';
+import { settlementDraft } from './settlement-draft.ts';
 import { uploadProblem } from './upload-problem.ts';
 import { version } from './version.ts';
 
@@ -19,6 +20,7 @@ export const features: Feature[] = [
   hoaEstoppel,
   commitmentTasks,
   payoffLetter,
+  settlementDraft,
   filePageFeature,
   clientTracker,
   home,
