@@ -3,7 +3,7 @@ import { type Feature, formOf, redirect } from '../feature.ts';
 import { pdfText } from '../read/pdf.ts';
 import { everies, readEstoppel } from '../read/estoppel.ts';
 import { fileAt, tasks } from '../store.ts';
-import { type EstoppelRecord, estoppelValues, type Task } from '../tasks.ts';
+import { type EstoppelRecord, estoppelValues, hoaTotals, type Role, roles, type Task } from '../tasks.ts';
 import { escape, list as words, money } from '../pages/layout.ts';
 
 /** The sample estoppels a closer can try: the neighbourhood association's, and its master association's. */
@@ -34,7 +34,9 @@ export const hoaEstoppel: Feature = {
         // One record per association: reading an association's estoppel again replaces its record in place.
         const records = task.estoppels ??= [];
         const same = records.findIndex(record => read.association.value !== null && record.read.association.value === read.association.value);
-        records.splice(same < 0 ? records.length : same, same < 0 ? 0 : 1, { read });
+        // An estoppel says its role when the association's name does: a master association, or a sub-association.
+        const role: Role | undefined = /\bmaster\b/i.test(read.association.value ?? '') ? 'master' : /\bsub-?association\b/i.test(read.association.value ?? '') ? 'sub' : undefined;
+        records.splice(same < 0 ? records.length : same, same < 0 ? 0 : 1, { read, ...(role && { role }) });
         redirect(response, address);
       },
     },
@@ -47,7 +49,9 @@ export const hoaEstoppel: Feature = {
         const text = (name: string) => String(form.get(name) ?? '').trim();
         const amount = (name: string) => text(name) !== '' && Number(text(name)) >= 0 ? Math.round(Number(text(name)) * 100) / 100 : null;
         const [association, duesEvery, dues, specialAssessment, transferFee] = [text('association'), everies.find(every => every === text('duesEvery')), amount('dues'), amount('specialAssessment'), amount('transferFee')];
-        if (association && duesEvery && dues !== null && specialAssessment !== null && transferFee !== null) {
+        const role = text('role') in roles ? text('role') as Role : record.role;
+        if (association && duesEvery && dues !== null && specialAssessment !== null && transferFee !== null && role) {
+          record.role = role;
           const checked = { association, dues, duesEvery, specialAssessment, transferFee };
           record.confirmed = { ...checked, corrected: (Object.keys(checked) as (keyof typeof checked)[]).filter(name => checked[name] !== record.read[name].value) };
         }
@@ -68,7 +72,7 @@ export const hoaEstoppel: Feature = {
     const at = `${address}/tasks/${tasks.indexOf(task)}`;
     const records = task.estoppels ?? [];
     const fields = [['association', 'Association', 'the association name'], ['dues', 'Regular dues', 'the regular dues'], ['duesEvery', 'How often', 'how often dues are paid'], ['specialAssessment', 'Special assessment', 'the special assessment'], ['transferFee', 'Transfer fee', 'the transfer fee']] as const;
-    const record = (record: EstoppelRecord, number: number): string => {
+    const record = ({ record, number }: { record: EstoppelRecord; number: number }): string => {
       const name = named(record);
       const values = estoppelValues(record);
       const id = (field: string) => `${field}-${tasks.indexOf(task)}-${number}`;
@@ -79,6 +83,7 @@ export const hoaEstoppel: Feature = {
         const shown = { dues: `${money(confirmed.dues)} a ${confirmed.duesEvery}`, specialAssessment: confirmed.specialAssessment ? money(confirmed.specialAssessment) : 'None', transferFee: money(confirmed.transferFee) };
         return `<section class="estoppel">
 <h3>${escape(name)}</h3>
+<p class="role">${roles[record.role!]}</p>
 ${callout}${(['dues', 'specialAssessment', 'transferFee'] as const).map(field => {
           const corrected = confirmed.corrected.includes(field) || (field === 'dues' && confirmed.corrected.includes('duesEvery'));
           return `<div class="read"><b>${fields.find(([each]) => each === field)![1]}: ${shown[field]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${quote(field)}</div>`;
@@ -89,9 +94,13 @@ ${callout}${(['dues', 'specialAssessment', 'transferFee'] as const).map(field =>
       const input = (field: 'association' | 'dues' | 'specialAssessment' | 'transferFee', label: string, attributes: string) =>
         `<label for="${id(field)}">${label}</label><input id="${id(field)}" name="${field}" aria-label="${label.replace(' ($)', '')} for ${escape(name)}" ${attributes} required value="${escape(String(values[field] ?? ''))}">`;
       const amount = 'type="number" min="0" step="0.01"';
+      // A role the estoppel gave is shown and kept; otherwise the closer confirms the record as one or the other.
+      const confirm = record.role
+        ? `<button aria-label="Confirm estoppel: ${escape(name)}">Confirm estoppel</button>`
+        : (['sub', 'master'] as const).map(role => `<button name="role" value="${role}" aria-label="Confirm as ${roles[role].toLowerCase()}: ${escape(name)}"${role === 'master' ? ' class="quiet"' : ''}>Confirm as ${roles[role].toLowerCase()}</button>`).join('');
       return `<section class="estoppel">
 <h3>${escape(name)}</h3>
-${callout}<form method="post" action="${at}/estoppels/${number}/confirm">${missing.length ? `
+${record.role ? `<p class="role">${roles[record.role]}</p>\n` : ''}${callout}<form method="post" action="${at}/estoppels/${number}/confirm">${missing.length ? `
 <p class="notice">We could not find ${words(missing)} in this estoppel. Type ${missing.length > 1 ? 'them' : 'it'} below.</p>` : ''}
 <div class="field">${input('association', 'Association', '')}${quote('association')}</div>
 <div class="field pair"><div>${input('dues', 'Regular dues ($)', amount)}</div><div><label for="${id('duesEvery')}">How often</label><select id="${id('duesEvery')}" name="duesEvery" required>
@@ -99,11 +108,19 @@ ${values.duesEvery ? '' : '<option value="" selected>Choose</option>\n'}${everie
 </select></div>${quote('dues')}</div>
 <div class="field">${input('specialAssessment', 'Special assessment ($)', amount)}${quote('specialAssessment')}</div>
 <div class="field">${input('transferFee', 'Transfer fee ($)', amount)}${quote('transferFee')}</div>
-<p class="actions"><button aria-label="Confirm estoppel: ${escape(name)}">Confirm estoppel</button></p>
+<p class="actions">${confirm}</p>
 </form>
 </section>`;
     };
-    return `${records.map(record).join('\n')}
+    // The master association first, then the rest, each in the order added; a record keeps its number in its address.
+    const listed = records.map((record, number) => ({ record, number })).sort((a, b) => Number(b.record.role === 'master') - Number(a.record.role === 'master'));
+    const totals = hoaTotals(records);
+    const totalLine = totals ? `<p class="totals">${[
+      `Across ${totals.count} associations: ${money(totals.dues)} a month in regular dues, ${money(totals.specialAssessments)} in special assessments and ${money(totals.transferFees)} in transfer fees.`,
+      totals.converted.length ? `${words(totals.converted.map((each, at) => `${money(each.dues)} a ${each.every}${at ? ' as' : ' is counted as'} ${money(each.monthly)} a month`))}.` : '',
+      totals.unconfirmed.length ? `${escape(words(totals.unconfirmed))} ${totals.unconfirmed.length > 1 ? 'are' : 'is'} not counted until ${totals.unconfirmed.length > 1 ? 'they are' : 'it is'} confirmed.` : '',
+    ].filter(Boolean).join(' ')}</p>\n` : '';
+    return `${totalLine}${listed.map(record).join('\n')}
 <form method="post" action="${at}/estoppel" enctype="multipart/form-data">
 <label for="estoppel-${tasks.indexOf(task)}">${records.length ? 'Another association\'s estoppel PDF' : 'Estoppel PDF, one per association'}</label><input id="estoppel-${tasks.indexOf(task)}" type="file" name="estoppel" accept="application/pdf" required>
 <p class="actions"><button>Read estoppel</button><button name="sample" value="sub" formnovalidate class="quiet">Use the sample estoppel</button><button name="sample" value="master" formnovalidate class="quiet">Use the sample master association estoppel</button></p>
@@ -112,5 +129,7 @@ ${values.duesEvery ? '' : '<option value="" selected>Choose</option>\n'}${everie
   },
   styles: `
   .estoppel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
-  .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }`,
+  .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .estoppel .role { margin: 2px 0 0; color: var(--quiet); }
+  .totals { margin: 12px 0 0; font-weight: 600; overflow-wrap: anywhere; }`,
 };

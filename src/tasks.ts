@@ -21,8 +21,12 @@ export const payoffShortfall = (file: File, payoff: ConfirmedPayoff): { days: nu
 /** The amounts a person confirmed from one estoppel, in dollars and cents. */
 export type EstoppelValues = { association: string; dues: number; duesEvery: Every; specialAssessment: number; transferFee: number };
 
-/** One association's estoppel on an HOA task: what it says, and once confirmed the checked values, naming those the person changed. */
-export type EstoppelRecord = { read: Estoppel; confirmed?: EstoppelValues & { corrected: (keyof EstoppelValues)[] } };
+/** Whether an association is the master association or a sub-association under it. */
+export const roles = { master: 'Master association', sub: 'Sub-association' } as const;
+export type Role = keyof typeof roles;
+
+/** One association's estoppel on an HOA task: what it says, its role (from the estoppel where it says so, else chosen on confirming), and once confirmed the checked values, naming those the person changed. */
+export type EstoppelRecord = { read: Estoppel; role?: Role; confirmed?: EstoppelValues & { corrected: (keyof EstoppelValues)[] } };
 
 /** A requirement on a file: due on a day (YYYY-MM-DD) before closing, open until marked done. Only a payoff task carries a payoff; an HOA task holds one estoppel record per association, in the order added. */
 export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; estoppels?: EstoppelRecord[] };
@@ -30,6 +34,28 @@ export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; 
 /** A record's values as they stand: the confirmed ones, else what the estoppel says. */
 export const estoppelValues = (record: EstoppelRecord): { [K in keyof EstoppelValues]: EstoppelValues[K] | null } =>
   record.confirmed ?? { association: record.read.association.value, dues: record.read.dues.value, duesEvery: record.read.duesEvery.value, specialAssessment: record.read.specialAssessment.value, transferFee: record.read.transferFee.value };
+
+const months = { month: 1, quarter: 3, year: 12 } as const;
+const cents = (amount: number) => Math.round(amount * 100) / 100;
+
+/**
+ * What the buyer owes across an HOA task's associations, from its confirmed records only: regular dues a month (each quarterly or annual amount converted),
+ * special assessments and transfer fees, with the converted dues and the associations not yet confirmed. Nothing with fewer than two confirmed records.
+ */
+export const hoaTotals = (records: EstoppelRecord[]) => {
+  const confirmed = records.flatMap(record => record.confirmed ?? []);
+  if (confirmed.length < 2) return undefined;
+  const sum = (amounts: number[]) => cents(amounts.reduce((total, amount) => total + amount, 0));
+  const converted = confirmed.filter(each => each.duesEvery !== 'month').map(each => ({ association: each.association, dues: each.dues, every: each.duesEvery, monthly: cents(each.dues / months[each.duesEvery]) }));
+  return {
+    count: confirmed.length,
+    dues: sum(confirmed.map(each => each.dues / months[each.duesEvery])),
+    specialAssessments: sum(confirmed.map(each => each.specialAssessment)),
+    transferFees: sum(confirmed.map(each => each.transferFee)),
+    converted,
+    unconfirmed: records.filter(record => !record.confirmed).map(record => record.read.association.value ?? 'An association not named'),
+  };
+};
 
 /** The tasks a commitment's requirements become on a file, soonest due first. */
 export const tasksFor = (file: File, requirements: Requirement[]): Task[] => requirements
