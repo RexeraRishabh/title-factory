@@ -18,7 +18,8 @@ export const confirmPage = (contract: Contract): string => {
     ...([['property', 'the property address'], ['buyer', 'the buyer'], ['seller', 'the seller'], ['price', 'the price'], ['closingDate', 'the closing date'], ['earnestMoney', 'the earnest money']] as const).filter(([field]) => fields[field].value === null).map(([, words]) => words),
     ...(contingencies.length ? contingencies.filter(read => !read.value!.deadline).map(read => `the ${escape(read.value!.name)} deadline`) : ['the contingencies']),
   ];
-  const notice = missing.length === 7 ? 'We could not read this file as a contract PDF. Type the details below, or <a href="/files/new">choose another file</a>.'
+  const nothingRead = !contingencies.length && Object.values(fields).every(read => read.value === null);
+  const notice = nothingRead ? 'We could not read this file as a contract PDF. Type the details below, or <a href="/files/new">choose another file</a>.'
     : missing.length ? `We could not find ${list(missing)} in this contract. Type ${missing.length > 1 ? 'them' : 'it'} below.` : '';
   const quote = (source: string) => source && `<p class="source">From the contract: “${escape(source)}”</p>`;
   const input = (id: string, name: string, label: string, value: string | number | null, attributes: string) => `<label for="${id}">${label}</label><input id="${id}" name="${name}" ${attributes} value="${escape(String(value ?? ''))}">`;
