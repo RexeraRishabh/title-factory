@@ -1,8 +1,7 @@
 {
   "id": "sample-files",
   "title": "The file list shows ten sample files across all seven statuses",
-  "description": "The home page lists exactly ten made-up files. Each of the seven statuses from Opened to Recorded has at least one file, and the properties, parties, prices and lenders differ from file to file.",
-  "feature": "Home",
+  "description": "The home page shows five files and opens the rest under a count. All ten made-up files are listed, each of the seven statuses from Opened to Recorded has at least one file, and the properties, parties, prices and lenders differ from file to file. The exact count of ten is checked on a fresh start by unit:sample-files, because other cases add files to the same served app.",
   "tags": [
     "files",
     "sample-data"
@@ -19,9 +18,10 @@
     },
     {
       "kind": "browser",
-      "name": "the list holds exactly ten files",
-      "action": "expectText",
-      "text": "10 files"
+      "name": "the list shows five files and a count that opens the rest",
+      "action": "click",
+      "text": "Show all",
+      "exact": false
     },
     {
       "kind": "browser",
@@ -179,13 +179,6 @@
       "method": "GET",
       "path": "/files/1010",
       "status": 200
-    },
-    {
-      "kind": "http",
-      "name": "there is no eleventh file",
-      "method": "GET",
-      "path": "/files/1011",
-      "status": 404
     }
   ]
 }

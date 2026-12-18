@@ -1,0 +1,12 @@
+{
+  "property": "64 Quarry Hill Road, Asheville, NC 28804",
+  "buyer": "Owen Fairbanks",
+  "seller": "Estate of Lucille Tran",
+  "price": 198000,
+  "closingDate": null,
+  "earnestMoney": null,
+  "contingencies": [
+    { "name": "Inspection", "deadline": "2026-12-17" },
+    { "name": "Probate", "deadline": null }
+  ]
+}

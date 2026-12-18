@@ -17,7 +17,7 @@ test('unit:sample-files — ten made-up files with unique ids, every status and 
   for (const status of statuses) assert.ok(files.some(file => file.status === status.id), `a file is at ${status.label}`);
   for (const file of files) {
     assert.deepEqual(Object.keys(file).sort(), ['buyer', 'closingDate', 'id', 'lender', 'price', 'property', 'seller', 'status']);
-    for (const field of ['id', 'property', 'buyer', 'seller', 'lender'] as const) assert.ok(file[field].trim().length > 0 && file[field] === file[field].trim(), `file ${file.id} has a ${field}`);
+    for (const field of ['id', 'property', 'buyer', 'seller', 'lender'] as const) assert.ok(file[field] && file[field] === file[field].trim(), `file ${file.id} has a ${field}`);
     assert.ok(Number.isInteger(file.price) && file.price >= 100_000 && file.price <= 2_000_000, `file ${file.id} has a house price`);
     assert.match(file.closingDate, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(statuses.some(status => status.id === file.status), `file ${file.id} has a known status`);
@@ -32,7 +32,7 @@ test('unit:sample-files — the files differ from each other and carry no real c
   assert.ok(new Set(files.map(file => file.property.slice(-8, -6))).size >= 6, 'states vary');
   for (const file of files) {
     // Parties and lenders are words only: no account, loan, phone or tax number, no email.
-    for (const field of ['buyer', 'seller', 'lender'] as const) assert.match(file[field], /^[A-Za-z ,.'-]+$/, `file ${file.id} ${field} is a plain name`);
+    for (const field of ['buyer', 'seller', 'lender'] as const) assert.match(file[field] ?? '', /^[A-Za-z ,.'-]+$/, `file ${file.id} ${field} is a plain name`);
     // The only numbers on a file are its short id, street number, unit, ZIP code and price.
     assert.match(file.id, /^\d{4}$/);
     assert.doesNotMatch(file.property, /\d{6}|@/, `file ${file.id} address holds no long number`);
@@ -69,14 +69,27 @@ test('unit:sample-files — npm start lists exactly the ten files with today\'s 
     assert.ok(home, 'the server answers');
     // Loaded after the server so both read the same day, even across midnight.
     const files = loadFiles(new Date());
-    assert.equal(home.match(/href="\/files\//g)?.length, 10, 'the list has ten rows');
-    assert.ok(home.includes('<p>10 files</p>'), 'the list says how many files there are');
+    assert.equal(home.match(/href="\/files\/\d/g)?.length, 10, 'the list has ten rows');
+    assert.ok(home.includes('<summary>Show all 10 files</summary>'), 'the list says how many files there are');
+    const [shown, hidden] = home.split('<details>');
+    assert.equal(shown!.match(/href="\/files\/\d/g)?.length, 5, 'five rows show at first');
+    assert.equal(hidden!.split('</details>')[0]!.match(/href="\/files\/\d/g)?.length, 5, 'the other five open under the count');
+    assert.ok(!home.includes('Closed · Closed') && !/Closed [A-Z][a-z]{2} \d+, \d{4} · Closed/.test(home), 'a closed file says so once');
     for (const file of files) {
-      const closes = `${past.includes(file.status) ? 'Closed' : 'Closes'} ${date(file.closingDate)} · ${statuses.find(status => status.id === file.status)!.label}`;
+      const closes = `${file.status === 'closed' ? '' : file.status === 'recorded' ? 'Closed ' : 'Closes '}${date(file.closingDate)} · ${statuses.find(status => status.id === file.status)!.label}`;
       assert.ok(home.includes(`<a href="/files/${file.id}">${file.property}</a><span>${closes}</span>`), `the list shows ${file.property}: ${closes}`);
       const page = await get(`/files/${file.id}`);
-      for (const shown of [file.buyer, file.seller, file.lender, `$${file.price.toLocaleString('en-US')}`, date(file.closingDate)]) assert.ok(page.includes(shown.replaceAll("'", '&#39;')), `file ${file.id} shows ${shown}`);
+      for (const shown of [file.buyer, file.seller, file.lender!, `$${file.price.toLocaleString('en-US')}`, date(file.closingDate)]) assert.ok(page.includes(shown.replaceAll("'", '&#39;')), `file ${file.id} shows ${shown}`);
     }
+
+    // A file opened after the start goes first, so it shows without opening the rest of the list.
+    const opened = await fetch(`http://127.0.0.1:${port}/files`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ property: '8 Fernbrook Way, Dayton, OH 45419', buyer: 'Ida Renn', seller: 'Paul Oster', price: '250000', closingDate: files[0]!.closingDate }) });
+    assert.equal(opened.headers.get('location'), '/files/1011');
+    const grown = await get('/');
+    assert.ok(grown.includes('<summary>Show all 11 files</summary>'), 'the count follows the list');
+    assert.ok(grown.split('<details>')[0]!.includes('<a href="/files/1011">8 Fernbrook Way, Dayton, OH 45419</a>'), 'the new file shows in the first five');
+    assert.equal(grown.split('<details>')[0]!.match(/href="\/files\/\d/g)?.length, 5, 'still five rows at first');
+    assert.equal(grown.match(/href="\/files\/\d/g)?.length, 11, 'and every file is in the list');
   } finally {
     process.kill(-served.pid!);
   }

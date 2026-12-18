@@ -16,10 +16,22 @@ const style = `
   dt { font-weight: 600; }
   dd { margin: 0; color: var(--quiet); }
   .files a { font-weight: 600; overflow-wrap: anywhere; }
+  details { border-top: 1px solid var(--line); }
+  summary { padding: 12px 0; color: var(--accent); cursor: pointer; }
   .files span { display: block; color: var(--quiet); }
   .facts .row { display: flex; gap: 16px; }
   .facts dt { flex: 0 0 96px; font-weight: 400; color: var(--quiet); }
   .facts dd { color: var(--ink); overflow-wrap: anywhere; }
+  .field { padding: 12px 0; border-top: 1px solid var(--line); }
+  .pair { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
+  .pair .source { grid-column: 1 / -1; }
+  label { display: block; font-weight: 600; }
+  input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+  .source { margin: 4px 0 0; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+  .notice { padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
+  button { padding: 10px 16px; font: inherit; font-weight: 600; color: var(--paper); background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+  button.quiet { color: var(--accent); background: var(--paper); }
   .done { color: var(--done); }
   .current { font-weight: 600; }
   .upcoming { color: var(--quiet); }

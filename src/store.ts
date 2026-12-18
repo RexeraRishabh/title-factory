@@ -12,3 +12,10 @@ export const loadFiles = (today: Date): File[] => {
 
 /** Every file, loaded once at start; changes live in memory only. */
 export const files: File[] = loadFiles(new Date());
+
+/** Adds a newly opened file under the next file number, first in the list. */
+export const openFile = (details: Omit<File, 'id' | 'status'>): File => {
+  const file: File = { ...details, id: String(Math.max(...files.map(file => Number(file.id))) + 1), status: 'opened' };
+  files.unshift(file);
+  return file;
+};

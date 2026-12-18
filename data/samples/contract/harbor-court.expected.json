@@ -1,0 +1,13 @@
+{
+  "property": "902 Harbor Court, Unit 12, Sarasota, FL 34236",
+  "buyer": "Samuel and Grace Okafor",
+  "seller": "Coastal Pines Development LLC",
+  "price": 447000,
+  "closingDate": "2027-02-12",
+  "earnestMoney": 10000,
+  "contingencies": [
+    { "name": "Inspection", "deadline": "2026-12-04" },
+    { "name": "Loan approval", "deadline": "2027-01-08" },
+    { "name": "Sale of Buyer's current home", "deadline": "2027-01-15" }
+  ]
+}
