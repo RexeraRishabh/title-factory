@@ -1,9 +1,10 @@
-import { type File, stepStates } from '../files.ts';
+import { type File, daysLeft, stepStates, today } from '../files.ts';
 import { date, escape, layout } from './layout.ts';
 
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
 export const filePage = (file: File): string => {
+  const finished = file.status === 'closed' || file.status === 'recorded';
   const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`;
   const facts: [string, string][] = [
     ['Buyer', file.buyer],
@@ -20,7 +21,10 @@ ${facts.map(([name, value]) => `<div class="row"><dt>${name}</dt><dd>${escape(va
 </dl>${file.contingencies?.length ? `
 <h2>Contingencies</h2>
 <ul>
-${file.contingencies.map(contingency => `<li>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : 'no deadline'}</li>`).join('\n')}
+${[...file.contingencies].sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9')).map(contingency => {
+  const { words, missed } = daysLeft(contingency.deadline, today());
+  return `<li class="deadline"><span>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : words}</span>${contingency.deadline && !finished ? `<span class="${missed ? 'missed' : 'left'}">${words}</span>` : ''}</li>`;
+}).join('\n')}
 </ul>` : ''}
 <h2>Progress</h2>
 <ol>
