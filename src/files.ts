@@ -26,6 +26,10 @@ export type File = {
   earnestMoney?: number;
   /** What the contract makes the sale depend on; deadline is YYYY-MM-DD, or null when the contract states none. */
   contingencies?: { name: string; deadline: string | null }[];
+  /** ISO time the contract was added; only on a file created from a contract. */
+  contractAddedAt?: string;
+  /** ISO time the closer confirmed the contract details and the file was created. */
+  confirmedAt?: string;
   status: StatusId;
 };
 
