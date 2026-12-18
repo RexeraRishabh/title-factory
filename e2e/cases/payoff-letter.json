@@ -1,0 +1,135 @@
+{
+  "id": "payoff-letter",
+  "title": "A payoff letter becomes three checked values on the payoff task",
+  "description": "A closer opens a file from the sample contract, adds the sample commitment and, on the mortgage payoff task, adds the sample payoff letter. The payoff amount, good-through date and per diem each sit beside the letter text they were read from. The closer corrects the per diem in place and confirms. The task shows the three values with the corrected one marked, the file's facts show the payoff, and because the payoff runs out 7 days before closing the page warns how many days short it is, what those days cost and that a new letter is needed.",
+  "feature": "Payoff letter",
+  "tags": [
+    "payoff",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract, which closes on Jan 22, 2027",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "the file closes on Jan 22, 2027",
+      "action": "expectText",
+      "text": "Jan 22, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "the file has a payoff task",
+      "action": "expectText",
+      "text": "The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample payoff letter on the payoff task",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample payoff letter"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff amount sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Total Payoff Amount: $187,436.52”"
+    },
+    {
+      "kind": "browser",
+      "name": "the good-through date sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Good Through Date: January 15, 2027”"
+    },
+    {
+      "kind": "browser",
+      "name": "the per diem sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Per Diem Interest: $41.37”"
+    },
+    {
+      "kind": "browser",
+      "name": "correct the per diem in place",
+      "action": "fill",
+      "label": "Per diem ($ a day)",
+      "value": "42.50"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm",
+      "action": "click",
+      "role": "button",
+      "text": "Confirm payoff"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff amount is recorded on the task",
+      "action": "expectText",
+      "text": "Payoff amount: $187,436.52"
+    },
+    {
+      "kind": "browser",
+      "name": "the good-through date is recorded on the task",
+      "action": "expectText",
+      "text": "Good through: Jan 15, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "the corrected per diem is recorded on the task",
+      "action": "expectText",
+      "text": "Per diem: $42.50"
+    },
+    {
+      "kind": "browser",
+      "name": "the per diem is marked as corrected by a person",
+      "action": "expectText",
+      "text": "Corrected by a person"
+    },
+    {
+      "kind": "browser",
+      "name": "the corrected value keeps the letter's wording beside it",
+      "action": "expectText",
+      "text": "The letter says: “Per Diem Interest: $41.37”"
+    },
+    {
+      "kind": "browser",
+      "name": "the file's facts show the payoff",
+      "action": "expectText",
+      "text": "$187,436.52 good through Jan 15, 2027, then $42.50 a day"
+    },
+    {
+      "kind": "browser",
+      "name": "the page warns that the payoff expires before closing, how short, the cost and that a new letter is needed",
+      "action": "expectText",
+      "text": "This payoff expires 7 days before closing. Those 7 days add $297.50 at $42.50 a day. Ask the lender for a new payoff letter."
+    }
+  ]
+}

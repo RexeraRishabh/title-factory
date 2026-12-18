@@ -1,0 +1,28 @@
+import { type Read, day, flat, isoDate } from './contract.ts';
+
+/** What a payoff letter says is owed: dollars and cents, the last day the amount holds (YYYY-MM-DD), and the dollars each later day adds. */
+export type PayoffLetter = { amount: Read<number>; goodThrough: Read<string>; perDiem: Read<number> };
+
+const money = String.raw`\$([\d,]+(?:\.\d\d)?)`;
+const dollars = (text: string): number => Number(text.replaceAll(',', ''));
+
+/**
+ * Reads a payoff letter's text. Each value is found by the words lenders put beside it, so a
+ * principal balance, a fee or the letter's own date is never taken for one; a value with none of
+ * those words is left empty.
+ */
+export const readPayoff = (text: string): PayoffLetter => {
+  /** The first pattern that matches gives the value from its one group and the whole match as the source. */
+  const read = <T>(patterns: string[], value: (found: string) => T): Read<T> => {
+    for (const pattern of patterns) {
+      const match = new RegExp(pattern.replaceAll(' ', String.raw`\s+`), 'i').exec(text);
+      if (match) return { value: value(flat(match[1]!)), source: flat(match[0]) };
+    }
+    return { value: null, source: '' };
+  };
+  return {
+    amount: read([String.raw`(?:total )?pay-?off amount(?: due)?\s*:?\s*${money}`, String.raw`(?:total )?amount (?:(?:required|needed|due) )?to (?:pay|satisfy)[^$]{0,80}?${money}`], dollars),
+    goodThrough: read([String.raw`good (?:through|until)(?: date)?\s*:?\s*(${day})`, String.raw`[^.\n]*valid (?:through|until) (${day})`, String.raw`[^.\n]*\b(?:received|paid)[^.\n]*on or before (${day})`], isoDate),
+    perDiem: read([String.raw`per diem(?: interest)?\s*:?\s*${money}`, String.raw`daily interest[^$\n]*${money}`, String.raw`[^.\n]*${money} (?:per|a) day`, String.raw`each (?:additional )?day[^$.\n]{0,60}${money}[^.\n]*`], dollars),
+  };
+};

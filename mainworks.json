@@ -58,6 +58,11 @@
       "traps": []
     },
     {
+      "name": "Payoff letter",
+      "url": "/files/1001",
+      "traps": []
+    },
+    {
       "name": "Risk radar",
       "url": "/risk",
       "traps": []

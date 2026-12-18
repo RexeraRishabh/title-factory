@@ -1,5 +1,5 @@
 import { type File, daysLeft, statuses, stepStates, today } from '../files.ts';
-import { type EstoppelRecord, estoppelValues, owners, type Task } from '../tasks.ts';
+import { type ConfirmedPayoff, type EstoppelRecord, estoppelValues, owners, payoffShortfall, type Task } from '../tasks.ts';
 import { everies } from '../read/estoppel.ts';
 import { date, escape, layout, list as words } from './layout.ts';
 
@@ -17,8 +17,44 @@ export const filePage = (file: File, tasks: Task[] = [], problem?: string): stri
     ...(file.earnestMoney === undefined ? [] : [['Earnest money', dollars(file.earnestMoney)] as [string, string]]),
     ['Closing', date(file.closingDate)],
   ];
-  const address = `/files/${encodeURIComponent(file.id)}`;
   const money = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const payoffs = tasks.flatMap(task => task.payoff?.confirmed ?? []);
+  for (const payoff of payoffs) facts.push(['Payoff', `${money(payoff.amount)} good through ${date(payoff.goodThrough)}, then ${money(payoff.perDiem)} a day`]);
+  /** Said once, on the payoff task, when a payoff runs out before closing. */
+  const expiry = (payoff: ConfirmedPayoff): string => {
+    const short = payoffShortfall(file, payoff);
+    return short ? `<p class="problem">This payoff expires ${short.days} ${short.days === 1 ? 'day' : 'days'} before closing. ${short.days === 1 ? 'That 1 day adds' : `Those ${short.days} days add`} ${money(short.cost)} at ${money(payoff.perDiem)} a day. Ask the lender for a new payoff letter.</p>\n` : '';
+  };
+  const address = `/files/${encodeURIComponent(file.id)}`;
+  /** A payoff task's letter: the values to check beside the letter's text, or the confirmed values, then the upload. */
+  const payoffPart = (task: Task): string => {
+    if (task.kind !== 'payoff') return '';
+    const at = `${address}/tasks/${tasks.indexOf(task)}/payoff`;
+    const number = tasks.indexOf(task);
+    const { letter, confirmed } = task.payoff ?? {};
+    const parts = [['amount', 'Payoff amount', 'the payoff amount'], ['goodThrough', 'Good through', 'the good-through date'], ['perDiem', 'Per diem', 'the per diem']] as const;
+    const quote = (lead: string, source: string) => source && `${lead}: “${escape(source)}”`;
+    const missing = letter ? parts.filter(([name]) => letter[name].value === null).map(([, , name]) => name) : [];
+    const field = (name: 'amount' | 'goodThrough' | 'perDiem', label: string, attributes: string) => `<div class="field"><label for="${name}-${number}">${label}</label><input id="${name}-${number}" name="${name}" ${attributes} required value="${letter![name].value ?? ''}">${letter![name].source && `<p class="source">${quote('From the letter', letter![name].source)}</p>`}</div>`;
+    const shown = { amount: confirmed && money(confirmed.amount), goodThrough: confirmed && date(confirmed.goodThrough), perDiem: confirmed && money(confirmed.perDiem) };
+    return `${confirmed ? `${parts.map(([name, label]) => {
+      const corrected = confirmed.corrected.includes(name);
+      const source = quote(corrected ? 'The letter says' : 'From the letter', letter![name].source);
+      return `<div class="read"><b>${label}: ${shown[name]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${source && `<span>${source}</span>`}</div>`;
+    }).join('\n')}
+${expiry(confirmed)}` : letter ? `<form method="post" action="${at}/confirm">${missing.length ? `
+<p class="notice">We could not find ${words(missing)} in this letter. Type ${missing.length > 1 ? 'them' : 'it'} below.</p>` : ''}
+${field('amount', 'Payoff amount ($)', 'type="number" min="0.01" step="0.01"')}
+${field('goodThrough', 'Good through', 'type="date"')}
+${field('perDiem', 'Per diem ($ a day)', 'type="number" min="0" step="0.01"')}
+<p class="actions"><button>Confirm payoff</button></p>
+</form>
+` : ''}<form method="post" action="${at}" enctype="multipart/form-data">
+<label for="letter-${number}">${letter ? 'New payoff letter PDF' : 'Payoff letter PDF'}</label><input id="letter-${number}" type="file" name="letter" accept="application/pdf" required>
+<p class="actions"><button>Read payoff letter</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample payoff letter</button></p>
+</form>
+`;
+  };
   const named = (record: EstoppelRecord) => estoppelValues(record).association ?? 'Association not named';
   /** Each association with a special assessment, said once above the tasks so it is seen as soon as the estoppel is read. */
   const assessments = tasks.flatMap(task => task.estoppels ?? []).filter(record => estoppelValues(record).specialAssessment)
@@ -82,14 +118,14 @@ ${values.duesEvery ? '' : '<option value="" selected>Choose</option>\n'}${everie
 <span>Due ${date(task.due)} · ${days} ${days === 1 ? 'day' : 'days'} before closing · ${owners[task.owner]}</span>
 <p>${escape(task.explanation)}</p>
 <span>From the commitment: <q>${escape(task.source)}</q></span>
-${estoppelPart(task)}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
+${payoffPart(task)}${estoppelPart(task)}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
-  /** The first five rows, with the rest behind a count that expands. */
+  /** The first five rows, with the rest behind a count that expands, open when it hides a payoff to check or one that expires before closing. */
   const list = (rows: Task[]): string => `<ul>
 ${rows.slice(0, 5).map(item).join('\n')}
 </ul>${rows.length > 5 ? `
-<details><summary>Show ${rows.length - 5} more</summary>
+<details${rows.slice(5).some(task => task.payoff && (!task.payoff.confirmed || payoffShortfall(file, task.payoff.confirmed))) ? ' open' : ''}><summary>Show ${rows.length - 5} more</summary>
 <ul>
 ${rows.slice(5).map(item).join('\n')}
 </ul>
