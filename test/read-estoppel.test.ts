@@ -123,9 +123,9 @@ test('unit:read-estoppel — on the HOA task each estoppel adds a record named b
 
     assert.equal((await post(hoa, upload(pdf('olentangy-master')))).status, 303);
     shown = await get('/files/1004');
-    const [first, master] = records(shown);
+    const [master, first] = records(shown);
     assert.equal(records(shown).length, 2, 'a second association adds a second record on the same task');
-    assert.equal(first!.name, sub!.name);
+    assert.equal(first!.name, sub!.name, 'the master association is listed first');
     assert.equal(master!.name, 'Olentangy Ridge Master Association');
     assert.deepEqual(master!.inputs, { association: 'Olentangy Ridge Master Association', dues: '450', specialAssessment: '0', transferFee: '' });
     assert.equal(master!.every, 'quarter');
@@ -134,22 +134,22 @@ test('unit:read-estoppel — on the HOA task each estoppel adds a record named b
     assert.equal(decode(shown).match(/special assessment on this home/g)?.length, 1);
 
     assert.equal((await post(hoa, upload(pdf('maple-commons')))).status, 303);
-    assert.deepEqual(records(await get('/files/1004')).map(record => record.name), [sub!.name, master!.name], 'reading the same association again replaces its record');
+    assert.deepEqual(records(await get('/files/1004')).map(record => record.name), [master!.name, sub!.name], 'reading the same association again replaces its record');
 
     const confirmed = await post(master!.confirm!, form({ association: 'Olentangy Ridge Master Association', dues: '450', duesEvery: 'quarter', specialAssessment: '0', transferFee: '200' }));
     assert.deepEqual([confirmed.status, confirmed.location], [303, '/files/1004']);
     shown = await get('/files/1004');
-    const done = records(shown)[1]!;
+    const done = records(shown)[0]!;
     assert.equal(done.confirm, undefined, 'a confirmed record is no longer a form');
     assert.deepEqual(done.lines, ['Regular dues: $450.00 a quarter', 'Special assessment: None', 'Transfer fee: $200.00 (corrected)']);
     assert.deepEqual(done.sources, ['Master dues for this lot are $450.00 per quarter', 'There are no special assessments levied or pending against this lot.']);
-    assert.ok(records(shown)[0]!.confirm, 'the other record still waits to be confirmed');
+    assert.ok(records(shown)[1]!.confirm, 'the other record still waits to be confirmed');
 
-    const corrected = await post(sub!.confirm!, form({ association: 'Maple Street Commons HOA', dues: '295', duesEvery: 'month', specialAssessment: '4200', transferFee: '350' }));
+    const corrected = await post(sub!.confirm!, form({ association: 'Maple Street Commons HOA', dues: '295', duesEvery: 'month', specialAssessment: '4200', transferFee: '350', role: 'sub' }));
     assert.equal(corrected.status, 303);
     shown = await get('/files/1004');
-    assert.equal(records(shown)[0]!.name, 'Maple Street Commons HOA', 'the name is corrected in place');
-    assert.deepEqual(records(shown)[0]!.lines, ['Regular dues: $295.00 a month (corrected)', 'Special assessment: $4,200.00', 'Transfer fee: $350.00']);
+    assert.equal(records(shown)[1]!.name, 'Maple Street Commons HOA', 'the name is corrected in place');
+    assert.deepEqual(records(shown)[1]!.lines, ['Regular dues: $295.00 a month (corrected)', 'Special assessment: $4,200.00', 'Transfer fee: $350.00']);
     assert.ok(decode(shown).includes('Maple Street Commons HOA has a $4,200.00 special assessment on this home.'));
 
     for (const [what, bytes, message] of [
@@ -164,14 +164,14 @@ test('unit:read-estoppel — on the HOA task each estoppel adds a record named b
     }
     const viaSample = await post(hoa, form({ sample: 'master' }));
     assert.equal(viaSample.status, 303);
-    assert.equal(records(await get('/files/1004'))[1]!.confirm !== undefined, true, 'the master sample button reads the master estoppel again, waiting to be confirmed');
+    assert.equal(records(await get('/files/1004'))[0]!.confirm !== undefined, true, 'the master sample button reads the master estoppel again, waiting to be confirmed');
 
     const payoff = page.match(/action="(\/files\/1004\/tasks\/\d+)\/done"/g)!.map(found => found.match(/tasks\/(\d+)/)![1]).find(number => `/files/1004/tasks/${number}/estoppel` !== hoa);
     assert.equal((await post(`/files/1004/tasks/${payoff}/estoppel`, form({ sample: '1' }))).status, 404, 'a task that is not the HOA task takes no estoppel');
     assert.equal((await post(`${hoa}s/9/confirm`, form({}))).status, 404, 'an unknown record is not found');
     assert.equal((await post('/files/1005/tasks/0/estoppel', form({ sample: '1' }))).status, 404, 'a file without tasks takes no estoppel');
-    const bad = await post(records(await get('/files/1004'))[1]!.confirm!, form({ association: '', dues: 'x', duesEvery: 'week', specialAssessment: '', transferFee: '' }));
+    const bad = await post(records(await get('/files/1004'))[0]!.confirm!, form({ association: '', dues: 'x', duesEvery: 'week', specialAssessment: '', transferFee: '' }));
     assert.equal(bad.status, 303);
-    assert.ok(records(await get('/files/1004'))[1]!.confirm, 'values that are not amounts confirm nothing');
+    assert.ok(records(await get('/files/1004'))[0]!.confirm, 'values that are not amounts confirm nothing');
   });
 });

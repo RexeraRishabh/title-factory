@@ -1,0 +1,26 @@
+{
+  "id": "hoa-totals",
+  "title": "Each HOA estoppel is marked master or sub-association, and the HOA task totals what is owed across associations",
+  "description": "On a file with the sample commitment a closer adds the sample estoppel and the sample master association estoppel on the HOA task. The master record says it is the master association; the other record's estoppel does not say, so the closer confirms it as the sub-association. After confirming the master record with its transfer fee, the task shows one line with the monthly dues (the quarterly master dues converted, with the conversion stated), the special assessments and the transfer fees across both associations.",
+  "feature": "HOA totals",
+  "tags": [
+    "estoppel",
+    "hoa",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    { "kind": "browser", "name": "open a file", "action": "open", "path": "/files/1004" },
+    { "kind": "browser", "name": "add the sample commitment", "action": "click", "role": "button", "text": "Use the sample commitment" },
+    { "kind": "browser", "name": "add the sample estoppel on the HOA task", "action": "click", "role": "button", "text": "Use the sample estoppel" },
+    { "kind": "browser", "name": "add the master association's estoppel", "action": "click", "role": "button", "text": "Use the sample master association estoppel" },
+    { "kind": "browser", "name": "the master estoppel says it is the master association", "action": "expectText", "text": "Master association" },
+    { "kind": "browser", "name": "confirm the other association as the sub-association", "action": "click", "role": "button", "text": "Confirm as sub-association: Maple Street Commons Homeowners Association, Inc." },
+    { "kind": "browser", "name": "it is labelled sub-association", "action": "expectText", "text": "Sub-association" },
+    { "kind": "browser", "name": "type the master transfer fee", "action": "fill", "label": "Transfer fee for Olentangy Ridge Master Association", "value": "200" },
+    { "kind": "browser", "name": "confirm the master record", "action": "click", "role": "button", "text": "Confirm estoppel: Olentangy Ridge Master Association" },
+    { "kind": "browser", "name": "one line of totals across both associations, with the quarterly dues converted", "action": "expectText", "text": "Across 2 associations: $435.00 a month in regular dues, $4,200.00 in special assessments and $550.00 in transfer fees. $450.00 a quarter is counted as $150.00 a month." }
+  ]
+}
