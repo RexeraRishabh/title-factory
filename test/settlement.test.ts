@@ -41,11 +41,12 @@ test('unit:settlement — payoff with per diem to closing, tax and dues prorated
   // Seller owns Jan 1–21, 2027: 21 of 365 days of $4,380.00 is $252.00.
   assert.deepEqual([line(lines, 'Property tax, Jan 1 to closing').buyer, line(lines, 'Property tax, Jan 1 to closing').seller], [-252, -252]);
   // Seller owns Jan 1–21 of January's dues: 21 of 31 days of $285.00 is $193.06.
-  const dues = line(lines, 'Maple Street Commons Homeowners Association, Inc. dues, Jan 1 to closing');
+  const dues = line(lines, 'HOA dues, Jan 1 to closing');
   assert.deepEqual([dues.buyer, dues.seller], [-193.06, -193.06]);
+  assert.equal(dues.document, 'Maple Street Commons Homeowners Association, Inc. estoppel');
   assert.equal(dues.snippet, '“Regular assessments: $285.00 per month”');
-  assert.deepEqual([line(lines, 'Maple Street Commons Homeowners Association, Inc. special assessment').seller], [-4200]);
-  assert.deepEqual([line(lines, 'Maple Street Commons Homeowners Association, Inc. transfer fee').buyer], [350]);
+  assert.deepEqual([line(lines, 'HOA special assessment').seller], [-4200]);
+  assert.deepEqual([line(lines, 'HOA transfer fee').buyer], [350]);
   assert.deepEqual([line(lines, 'Sale price').buyer, line(lines, 'Sale price').seller], [289500, 289500]);
   assert.deepEqual([line(lines, 'Earnest money').buyer], [-5000]);
   for (const each of lines) assert.ok(each.document && each.snippet, `${each.label} names its document and snippet`);
@@ -69,7 +70,7 @@ test('unit:settlement — a leap year, quarterly dues and a payoff that holds th
   // Jan 1 – Mar 9, 2028 is 69 of 366 days: $4,380.00 × 69 / 366 = $825.74.
   assert.equal(line(lines, 'Property tax, Jan 1 to closing').seller, -825.74);
   // Jan 1 – Mar 9 is 69 of the quarter's 91 days: $450.00 × 69 / 91 = $341.21.
-  assert.equal(line(lines, 'Maple Street Commons Homeowners Association, Inc. dues, Jan 1 to closing').seller, -341.21);
+  assert.equal(line(lines, 'HOA dues, Jan 1 to closing').seller, -341.21);
   assert.equal(lines.find(each => each.label.endsWith('special assessment')), undefined, 'no special assessment line when there is none');
   assert.equal(lines.find(each => each.label === 'Earnest money'), undefined);
   // Buyer: 400,000 + 200 + 350 + 125 − 825.74 − 341.21.

@@ -62,9 +62,9 @@ export const draft = (file: File, tasks: Task[]): { lines: Line[]; buyer: number
       const { association, dues, duesEvery, specialAssessment, transferFee, corrected } = confirmed;
       const document = `${association} estoppel`;
       const { start, share } = prorate(dues, file.closingDate, ({ month: 1, quarter: 3, year: 12 } as const)[duesEvery]);
-      lines.push({ label: `${association} dues, ${short(start)} to closing`, buyer: -share, seller: -share, document, snippet: quote(read.dues.source, corrected.includes('dues') || corrected.includes('duesEvery'), `${money(dues)} a ${duesEvery}`) });
-      if (specialAssessment) lines.push({ label: `${association} special assessment`, buyer: null, seller: -specialAssessment, document, snippet: quote(read.specialAssessment.source, corrected.includes('specialAssessment'), money(specialAssessment)) });
-      if (transferFee) lines.push({ label: `${association} transfer fee`, buyer: transferFee, seller: null, document, snippet: quote(read.transferFee.source, corrected.includes('transferFee'), money(transferFee)) });
+      lines.push({ label: `HOA dues, ${short(start)} to closing`, buyer: -share, seller: -share, document, snippet: quote(read.dues.source, corrected.includes('dues') || corrected.includes('duesEvery'), `${money(dues)} a ${duesEvery}`) });
+      if (specialAssessment) lines.push({ label: 'HOA special assessment', buyer: null, seller: -specialAssessment, document, snippet: quote(read.specialAssessment.source, corrected.includes('specialAssessment'), money(specialAssessment)) });
+      if (transferFee) lines.push({ label: 'HOA transfer fee', buyer: transferFee, seller: null, document, snippet: quote(read.transferFee.source, corrected.includes('transferFee'), money(transferFee)) });
     }
   }
 

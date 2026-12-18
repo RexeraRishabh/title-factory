@@ -145,9 +145,9 @@
     },
     {
       "kind": "browser",
-      "name": "the dues line, prorated for Jan 1 to closing",
+      "name": "the dues line has a short label, prorated for Jan 1 to closing",
       "action": "expectText",
-      "text": "Maple Street Commons Homeowners Association, Inc. dues, Jan 1 to closing"
+      "text": "HOA dues, Jan 1 to closing"
     },
     {
       "kind": "browser",
@@ -163,9 +163,9 @@
     },
     {
       "kind": "browser",
-      "name": "the special assessment names the estoppel and its text",
+      "name": "the special assessment quotes the same estoppel, named once above",
       "action": "expectText",
-      "text": "Maple Street Commons Homeowners Association, Inc. estoppel: “Special assessment: $4,200.00 for roof replacement, levied November 3, 2026, due in full at transfer”"
+      "text": "“Special assessment: $4,200.00 for roof replacement, levied November 3, 2026, due in full at transfer”"
     },
     {
       "kind": "browser",
@@ -175,9 +175,9 @@
     },
     {
       "kind": "browser",
-      "name": "the transfer fee names the estoppel and its text",
+      "name": "the transfer fee quotes the same estoppel",
       "action": "expectText",
-      "text": "Maple Street Commons Homeowners Association, Inc. estoppel: “Transfer fee: $350.00 payable to the Association at closing”"
+      "text": "“Transfer fee: $350.00 payable to the Association at closing”"
     },
     {
       "kind": "browser",

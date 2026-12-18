@@ -21,7 +21,7 @@ export const settlementDraft: Feature = {
 ${waiting.length ? `<p class="notice">Totals are incomplete. Waiting on ${escape(list(waiting))}.</p>\n` : ''}<table class="settlement">
 <thead><tr><th>Line</th><th>Buyer pays</th><th>Seller gets</th></tr></thead>
 <tbody>
-${lines.map(line => `<tr><td><span>${escape(line.label)}</span>${line.waiting ? '' : `<span class="source">${escape(line.document)}: ${escape(line.snippet)}</span>`}</td>${line.waiting ? `<td colspan="2" class="waiting">Waiting on ${escape(line.waiting)}</td>` : `<td>${amount(line.buyer)}</td><td>${amount(line.seller)}</td>`}</tr>`).join('\n')}
+${lines.map((line, at) => `<tr><td><span>${escape(line.label)}</span>${line.waiting ? '' : `<span class="source">${lines[at - 1]?.document === line.document ? '' : `${escape(line.document)}: `}${escape(line.snippet)}</span>`}</td>${line.waiting ? `<td colspan="2" class="waiting">Waiting on ${escape(line.waiting)}</td>` : `<td>${amount(line.buyer)}</td><td>${amount(line.seller)}</td>`}</tr>`).join('\n')}
 </tbody>
 <tfoot>
 <tr><th>Cash due from buyer</th><td>${amount(buyer)}${incomplete}</td><td></td></tr>
