@@ -129,5 +129,17 @@ test('unit:revised-commitment — uploading a revised commitment on the file pag
     assert.ok(page.includes('<h2>1 thing still blocks closing</h2>'));
     assert.ok(page.includes('<li class="current">Clearing issues — now</li>'), 'a clear-to-close file with a new open requirement is clearing issues again');
     assert.match(await get('/'), />1632 Sandpiper Lane, Chandler, AZ 85224<\/a><span>[^<]* · Clearing issues<\/span>/);
+
+    assert.equal(await post('/files/1008/commitment', upload('maple-street')), 303);
+    page = decode(await get('/files/1008'));
+    assert.ok(page.includes('The revised commitment replaces 2 requirements and adds 8.'), 'a requirement whose wording changed is counted once, as replaced');
+    assert.ok(page.includes('Replaced: The seller must sign a sworn statement about the home. It was done, so it needs doing again.'), 'and says done work is open again');
+    assert.ok(page.includes(`Replaced: ${payoffTitle}</p>`), 'an open one is just replaced');
+    assert.ok(!page.includes(`Added: ${payoffTitle}`) && !page.includes(`Dropped: ${payoffTitle}`), 'never both added and dropped');
+    const summary = page.slice(page.indexOf('The revised commitment'), page.indexOf('/revision/dismiss'));
+    const shown = summary.slice(0, summary.indexOf('<details>'));
+    assert.equal(shown.match(/<p>(Replaced|Added|Dropped): /g)?.length, 5, 'five rows show');
+    assert.ok(summary.includes('<summary>Show 5 more changes</summary>'), 'the rest open under a count');
+    assert.equal(summary.match(/<p>(Replaced|Added|Dropped): /g)?.length, 10);
   });
 });

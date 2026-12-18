@@ -34,7 +34,25 @@
     },
     {
       "kind": "browser",
-      "name": "put the earlier summary away",
+      "name": "a requirement reworded since the earlier tasks is said once, as replaced",
+      "action": "expectText",
+      "text": "The revised commitment replaces 2 requirements and adds 8."
+    },
+    {
+      "kind": "browser",
+      "name": "and the summary says the done sworn statement needs doing again",
+      "action": "expectText",
+      "text": "Replaced: The seller must sign a sworn statement about the home. It was done, so it needs doing again."
+    },
+    {
+      "kind": "browser",
+      "name": "five rows show and the rest open under a count",
+      "action": "expectText",
+      "text": "Show 5 more changes"
+    },
+    {
+      "kind": "browser",
+      "name": "put that summary away",
       "action": "click",
       "role": "button",
       "text": "Dismiss"

@@ -10,14 +10,22 @@ import { features } from './index.ts';
 const sampleCommitment = new URL('../../data/samples/commitment/maple-street.pdf', import.meta.url);
 const revisedSample = new URL('../../data/samples/commitment/maple-street-revised.pdf', import.meta.url);
 
-/** What the last revised commitment changed, said once until dismissed. */
+/** What the last revised commitment changed, said once until dismissed: five rows, the rest under a count. */
 const revisionSummary = ({ file, address }: FilePage): string => {
   const revision = revisions.get(file.id);
   if (!revision) return '';
-  const { kept, added, dropped } = revision;
-  const line = (lead: string, titles: string[]) => titles.map(title => `\n<p>${lead}: ${escape(title)}</p>`).join('');
+  const { kept, replaced, added, dropped } = revision;
+  const counts = [[kept, 'keeps'], [replaced.length, 'replaces'], [added.length, 'adds'], [dropped.length, 'drops']].filter(([count]) => count) as [number, string][];
+  const said = counts.map(([count, verb], at) => `${verb} ${count}${at ? '' : count === 1 ? ' requirement' : ' requirements'}`);
+  const rows = [
+    ...replaced.map(({ title, wasDone }) => `Replaced: ${escape(title)}${wasDone ? '. It was done, so it needs doing again.' : ''}`),
+    ...added.map(title => `Added: ${escape(title)}`),
+    ...dropped.map(title => `Dropped: ${escape(title)}`),
+  ].map(row => `\n<p>${row}</p>`);
   return `<div class="notice revision">
-<p><strong>The revised commitment keeps ${kept} ${kept === 1 ? 'requirement' : 'requirements'}, adds ${added.length} and drops ${dropped.length}.</strong></p>${line('Added', added)}${line('Dropped', dropped)}
+<p><strong>The revised commitment ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}.</strong></p>${rows.slice(0, 5).join('')}${rows.length > 5 ? `
+<details><summary>Show ${rows.length - 5} more changes</summary>${rows.slice(5).join('')}
+</details>` : ''}
 <form method="post" action="${address}/revision/dismiss"><button class="quiet">Dismiss</button></form>
 </div>
 `;
@@ -73,7 +81,16 @@ export const commitmentTasks: Feature = {
         const before = tasks.get(file.id) ?? [];
         const revised = reviseTasks(file, before, requirements);
         tasks.set(file.id, revised.tasks);
-        if (before.length) revisions.set(file.id, { kept: revised.kept, added: revised.added.map(task => task.title), dropped: revised.dropped.map(task => task.title) });
+        // An added and a dropped requirement with the same title are one requirement reworded: say it once, as replaced.
+        const dropped = [...revised.dropped];
+        const replaced: { title: string; wasDone: boolean }[] = [];
+        const added = revised.added.filter(task => {
+          const at = dropped.findIndex(old => old.title === task.title);
+          if (at < 0) return true;
+          replaced.push({ title: task.title, wasDone: dropped.splice(at, 1)[0]!.done });
+          return false;
+        }).map(task => task.title);
+        if (before.length) revisions.set(file.id, { kept: revised.kept, replaced, added, dropped: dropped.map(task => task.title) });
         else revisions.delete(file.id);
         if (statuses.findIndex(status => status.id === file.status) < statuses.findIndex(status => status.id === 'curative')) file.status = 'curative';
         redirect(response, address);
