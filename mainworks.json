@@ -1,0 +1,34 @@
+{
+  "delivery": {
+    "mode": "local",
+    "mergeGate": {
+      "preMerge": [
+        {
+          "check": "test",
+          "command": "npm run test",
+          "source": "script",
+          "reason": "build, typecheck, lint or fast unit check: required on every pull request"
+        }
+      ],
+      "perCandidate": []
+    },
+    "candidateSchedule": "0 */6 * * *",
+    "deploy": {
+      "adapter": "command",
+      "uat": null,
+      "production": null
+    },
+    "previews": "local",
+    "candidateMaxChanges": 5,
+    "productionVerification": true,
+    "applications": [],
+    "cases": {}
+  },
+  "e2e": {
+    "serve": {
+      "command": "node -e \"const fs=require('fs');require('http').createServer((request,response)=>{response.setHeader('content-type','application/json');response.end(fs.readFileSync(fs.existsSync('mainworks.json')?'mainworks.json':'graphyard.json'))}).listen(43911,'127.0.0.1')\"",
+      "url": "http://127.0.0.1:43911/",
+      "readySeconds": 60
+    }
+  }
+}
