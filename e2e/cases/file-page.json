@@ -1,0 +1,66 @@
+{
+  "id": "file-page",
+  "title": "A file's page shows who is closing and where the file stands",
+  "description": "Opening a file's page shows the property, the buyer, seller and lender, the price and closing date, and the seven-step progress with the current step marked. The link at the top goes back to the list of all files.",
+  "feature": "File page",
+  "tags": [
+    "files"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open the file page",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "the page is headed by the property",
+      "action": "expectText",
+      "role": "heading",
+      "text": "418 Maple Street, Columbus, OH 43215"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller is shown",
+      "action": "expectText",
+      "text": "Harold and June Pruitt"
+    },
+    {
+      "kind": "browser",
+      "name": "the lender is shown",
+      "action": "expectText",
+      "text": "Buckeye Home Lending"
+    },
+    {
+      "kind": "browser",
+      "name": "the closing date is shown",
+      "action": "expectText",
+      "text": "Jan 14, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "the current step is marked",
+      "action": "expectText",
+      "text": "Clearing issues — now",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "go back to all files",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "the list of files is shown",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Clear to Close"
+    }
+  ]
+}
