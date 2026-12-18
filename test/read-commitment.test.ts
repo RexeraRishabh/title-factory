@@ -134,7 +134,7 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     assert.ok(page.includes('<li class="current">Clearing issues — now</li>'), 'adding the commitment moves the file to Clearing issues');
     const tasks = shownTasks(page);
     assert.equal(tasks.length, 10);
-    assert.ok(page.includes('<h2>What is blocking (10)</h2>') && !page.includes('<h2>Done'));
+    assert.ok(page.includes('<h2>10 things still block closing</h2>') && !page.includes('<h2>Done'));
 
     const closing = files.find(file => file.id === '1002')!.closingDate;
     const day = (text: string) => new Date(`${text} UTC`).getTime();
@@ -164,7 +164,7 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     assert.deepEqual(after.map(task => task.done), [...Array(9).fill(false), true], 'done tasks come after open ones');
     assert.equal(after[9]!.title, first.title);
     const afterPage = (await get('/files/1002')).body;
-    assert.ok(afterPage.includes('<h2>What is blocking (9)</h2>') && afterPage.includes('<h2>Done (1)</h2>'));
+    assert.ok(afterPage.includes('<h2>9 things still block closing</h2>') && afterPage.includes('<h2>Done (1)</h2>'));
     assert.ok(after[0]!.next && after[0]!.title !== first.title && !after[9]!.next, 'the next step moves on');
     assert.ok(afterPage.includes('<summary>Show 4 more</summary>'));
     assert.equal(after[9]!.button, `Reopen: ${first.title}`);
@@ -173,7 +173,7 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
 
     for (const open of tasks) assert.equal((await post(open.action)).status, 303);
     const allDone = (await get('/files/1002')).body;
-    assert.ok(allDone.includes('Nothing is blocking. All 10 requirements are done.') && !allDone.includes('Next step:'));
+    assert.ok(allDone.includes('Nothing is blocking this file. Clear to close.') && !allDone.includes('Next step:'));
     assert.ok(shownTasks(allDone).every(task => task.done && !task.next));
     assert.equal(shownTasks(allDone).filter(task => task.hidden).length, 5, 'a long done list also shows five');
 
@@ -187,7 +187,7 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     const fromSample = strip((await get('/files/1003')).body);
     assert.equal(fromSample.length, 10);
     assert.deepEqual(strip((await get('/files/1001')).body), fromSample, 'uploading the sample PDF gives the tasks the sample button gives');
-    assert.ok((await get('/files/1003')).body.includes('<li class="current">Clear to close — now</li>'), 'a file past Clearing issues keeps its status');
+    assert.ok((await get('/files/1003')).body.includes('<li class="current">Clearing issues — now</li>'), 'a clear-to-close file whose commitment brings open requirements is clearing issues again');
 
     for (const path of ['/files/1002/tasks/99/done', '/files/1002/tasks/0/nonsense', '/files/nope/tasks/0/done']) assert.equal((await post(path)).status, 404, `${path} is not found`);
   });
@@ -216,6 +216,6 @@ test('unit:read-commitment — a document with no Schedule B-I, or a file that i
     assert.equal((await upload('1002', pdf('maple-street'))).status, 303);
     const kept = await get((await upload('1002', pdf('no-requirements'))).location!);
     assert.equal(shownTasks(kept.body).length, 10, 'a document without requirements leaves the existing tasks alone');
-    assert.ok(kept.body.indexOf('no tasks were added') < kept.body.indexOf('<h2>What is blocking'), 'the message sits above the task list, where the page loads');
+    assert.ok(kept.body.indexOf('no tasks were added') < kept.body.indexOf('things still block closing</h2>'), 'the message sits above the task list, where the page loads');
   });
 });

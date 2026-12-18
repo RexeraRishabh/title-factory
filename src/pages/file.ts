@@ -1,4 +1,4 @@
-import { type File, stepStates } from '../files.ts';
+import { type File, statuses, stepStates } from '../files.ts';
 import { owners, type Task } from '../tasks.ts';
 import { date, escape, layout } from './layout.ts';
 
@@ -39,8 +39,8 @@ ${rows.slice(0, 5).map(item).join('\n')}
 ${rows.slice(5).map(item).join('\n')}
 </ul>
 </details>` : ''}`;
-  const taskList = tasks.length ? `<h2>What is blocking (${open.length})</h2>
-${next ? list(open) : `<p>Nothing is blocking. All ${done.length} requirements are done.</p>`}${done.length ? `
+  const taskList = tasks.length ? `${next ? `<h2>${open.length} ${open.length === 1 ? 'thing still blocks' : 'things still block'} closing</h2>
+${list(open)}` : `<p class="notice clear">Nothing is blocking this file.${file.status === 'clear-to-close' ? ' Clear to close.' : ''}</p>`}${done.length ? `
 <h2>Done (${done.length})</h2>
 <div class="finished">
 ${list(done)}
@@ -66,5 +66,12 @@ ${problem ? `<p class="problem">${problem}</p>\n` : ''}${taskList}<h2>Add title 
 <h2>Progress</h2>
 <ol>
 ${stepStates(file.status).map(step => `<li class="${step.state}">${step.label} — ${stateWords[step.state]}</li>`).join('\n')}
-</ol>`);
+</ol>
+<form method="post" action="${address}/status">
+<div class="field"><label for="status">Set status by hand</label><select id="status" name="status">
+${statuses.map(status => `<option value="${status.id}"${status.id === file.status ? ' selected' : ''}>${status.label}</option>`).join('\n')}
+</select></div>${tasks.length ? `
+<p class="source">Between Clearing issues and Clear to close the file follows its requirements. Closed and Recorded stay as set.</p>` : ''}
+<p class="actions"><button class="quiet">Set status</button></p>
+</form>`);
 };
