@@ -1,0 +1,26 @@
+{
+  "id": "version",
+  "title": "The version route names the running commit",
+  "description": "GET /version answers 200 with JSON whose commit is a string: the commit the running app was started from, so anyone can confirm which build is being served.",
+  "tags": [
+    "delivery"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "http",
+      "name": "the version route answers with a string commit",
+      "method": "GET",
+      "path": "/version",
+      "status": 200,
+      "expect": [
+        {
+          "path": "commit",
+          "type": "string"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { files, openFile } from './store.ts';
@@ -10,6 +11,15 @@ import { confirmPage, newFilePage } from './pages/new-file.ts';
 import { notFoundPage } from './pages/not-found.ts';
 
 const sampleContract = new URL('../data/samples/contract/linden-avenue.pdf', import.meta.url);
+
+/** The commit this app was started from, read once: COMMIT_SHA, else git's checked-out commit, else "unknown". */
+const commit = process.env.COMMIT_SHA || (() => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return 'unknown';
+  }
+})();
 
 /** The posted form; a body that is not a form reads as an empty one. */
 const formOf = (request: http.IncomingMessage): Promise<FormData> =>
@@ -39,6 +49,7 @@ http.createServer(async (request, response) => {
       contingencies: form.getAll('contingency').map((name, index) => ({ name: String(name).trim(), deadline: deadlines[index] || null })).filter(contingency => contingency.name),
     }).id}`);
   }
+  if (request.method === 'GET' && path === '/version') return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ commit }));
   const file = files.find(file => path === `/files/${encodeURIComponent(file.id)}`);
   const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : file && filePage(file);
   send(page ? 200 : 404, page ?? notFoundPage());
