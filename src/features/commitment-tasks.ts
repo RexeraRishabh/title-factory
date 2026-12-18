@@ -3,6 +3,7 @@ import { type Feature, type FilePage, formOf, redirect, uploaded } from '../feat
 import { pdfText } from '../read/pdf.ts';
 import { readCommitment } from '../read/commitment.ts';
 import { fileAt, revisions, tasks } from '../store.ts';
+import { knownLien } from '../liens.ts';
 import { owners, payoffShortfall, reviseTasks, type Task } from '../tasks.ts';
 import { date, escape } from '../pages/layout.ts';
 import { features } from './index.ts';
@@ -36,7 +37,7 @@ const revisionSummary = (page: FilePage): string => {
 `;
 };
 
-/** The tasks still blocking closing, then those done, each with its owner, due date, source and every feature's part. */
+/** The tasks still blocking closing, then those done, each with its owner, due date, source and every feature's part. A lien whose kind is known shows its facts instead, so its source waits behind a summary. */
 const taskList = (page: FilePage, summarized: boolean): string => {
   const { file, tasks, address } = page;
   const open = tasks.filter(task => !task.done);
@@ -49,7 +50,7 @@ const taskList = (page: FilePage, summarized: boolean): string => {
 <strong>${task === next ? '<em class="next">Next step:</em> ' : ''}${escape(task.title)}</strong>${task.kind === 'needs-review' ? ' <em>Needs review</em>' : ''}
 <span>Due ${date(task.due)} · ${days} ${days === 1 ? 'day' : 'days'} before closing · ${owners[task.owner]}</span>
 <p>${escape(task.explanation)}</p>
-<span>From the commitment: <q>${escape(task.source)}</q></span>
+${knownLien(task) ? `<details class="source"><summary>From the commitment</summary><q>${escape(task.source)}</q></details>` : `<span>From the commitment: <q>${escape(task.source)}</q></span>`}
 ${features.map(feature => feature.taskPart?.(page, task) ?? '').join('')}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
@@ -144,5 +145,6 @@ export const commitmentTasks: Feature = {
   .task .problem { margin: 8px 0 0; }
   .revision p { margin: 4px 0; overflow-wrap: anywhere; }
   .revision form { margin: 8px 0 0; }
+  .task .source { color: var(--quiet); overflow-wrap: anywhere; }
   .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }`,
 };

@@ -18,12 +18,17 @@
     { "source": "Obtain an estoppel letter from the Wexford Lofts Condominium Association showing all assessments paid through closing.", "done": false }
   ],
   "1007": [
-    { "source": "Satisfaction of the judgment entered against Quarry Ridge Builders LLC in favor of Stone Supply Co. in the Williamson County Chancery Court.", "done": false },
+    { "source": "Satisfaction of the judgment entered against Quarry Ridge Builders LLC in favor of Stone Supply Co. in the amount of $23,560.00, Case No. 25-CH-0312, Williamson County Chancery Court.", "done": false },
     { "source": "Furnish a certified copy of the operating agreement of Quarry Ridge Builders LLC and a resolution authorizing the sale.", "done": false },
     { "source": "Warranty deed from Quarry Ridge Builders LLC to Samuel Adeyemi and Ife Adeyemi.", "done": true }
   ],
   "1008": [
     { "source": "Owner's affidavit as to possession and no unpaid work, signed by the sellers.", "done": true },
+    { "source": "Release of the Claim of Lien filed by Lowcountry Plumbing and Heating, LLC in the amount of $7,480.00, recorded in Lien Book 212, Page 58, Chatham County Records.", "done": false },
+    { "source": "Release of the Claim of Lien for unpaid assessments filed by Tidewater Place Owners Association, Inc. in the amount of $2,145.00, recorded in Deed Book 4127, Page 311, Chatham County Records.", "done": false },
+    { "source": "Release of the Notice of Federal Tax Lien filed by the United States of America, Internal Revenue Service, against Bernard Fenwick in the amount of $18,920.44, recorded in Deed Book 4098, Page 77, Chatham County Records.", "done": false },
+    { "source": "Satisfaction of the Judgment in favor of Savannah Bank Card Services against Bernard Fenwick in the amount of $5,118.30, entered in Case No. SPCV24-01177, Chatham County State Court.", "done": false },
+    { "source": "Release of the Hospital Lien filed by Memorial Health University Medical Center, Inc. in the amount of $3,412.60, recorded in Lien Book 215, Page 9, Chatham County Records.", "done": false },
     { "source": "Payment in full and release of the Mortgage from Bernard Fenwick and Ada Fenwick to Coastal Plains Bank.", "done": false }
   ]
 }

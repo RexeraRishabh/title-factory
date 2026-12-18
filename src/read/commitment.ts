@@ -1,3 +1,4 @@
+import { knownLien } from '../liens.ts';
 import type { Owner } from '../tasks.ts';
 
 /** One Schedule B-I requirement in plain English. `source` is the commitment's own wording. */
@@ -10,6 +11,9 @@ const rules: Rule[] = [
   { kind: 'judgment', when: [/\bjudgment\b/i, /satisf|release|pay|discharge/i], owner: 'seller', daysBeforeClosing: 10,
     title: 'A court judgment against the seller must be paid off',
     explanation: 'A court has ordered the seller to pay a debt, and that debt attaches to the home. It must be paid, usually from the sale money, so the buyer does not inherit it.' },
+  { kind: 'lien', when: [/\blien\b/i], owner: 'seller', daysBeforeClosing: 10,
+    title: 'A lien on the home must be paid and released',
+    explanation: 'Someone has filed a claim against the home for money they say they are owed. It must be paid or settled and a release recorded, so the buyer does not inherit it.' },
   { kind: 'hoa', when: [/homeowners|condominium association|owners'? association|estoppel|\bassessments\b/i], owner: 'title', daysBeforeClosing: 10,
     title: 'The homeowners association must confirm what is owed',
     explanation: 'The association can claim unpaid dues against the home. We order a letter from the association showing what is owed so it is paid at closing.' },
@@ -28,9 +32,6 @@ const rules: Rule[] = [
   { kind: 'deed', when: [/\bdeed\b/i], owner: 'seller', daysBeforeClosing: 1,
     title: 'The seller must sign the deed that transfers the home',
     explanation: 'The deed is the paper that moves ownership from the seller to the buyer. The seller signs it at closing and we record it with the county.' },
-  { kind: 'lien', when: [/\blien\b/i], owner: 'seller', daysBeforeClosing: 10,
-    title: 'A lien on the home must be paid and released',
-    explanation: 'Someone has filed a claim against the home for money they say they are owed. It must be paid or settled and a release recorded, so the buyer does not inherit it.' },
   { kind: 'taxes', when: [/(real estate|real property|property|ad valorem) taxes/i], owner: 'seller', daysBeforeClosing: 5,
     title: 'Property taxes that are due must be paid',
     explanation: 'Unpaid property taxes stay with the home, not the owner. Taxes due now are paid at or before closing so the buyer starts with none owing.' },
@@ -50,10 +51,11 @@ const needsReview = { kind: 'needs-review', owner: 'title', daysBeforeClosing: 7
   title: 'A requirement we could not put in plain English',
   explanation: 'We did not recognise this requirement. Read the original wording and decide who handles it.' } as const;
 
-/** One requirement's wording in plain English; wording no rule recognises becomes needs-review. */
+/** One requirement's wording in plain English; wording no rule recognises becomes needs-review. A lien or judgment of a kind the lien lookup knows takes that kind's title and explanation. */
 export const requirementFor = (source: string): Requirement => {
   const { when, ...rule } = rules.find(rule => rule.when.every(pattern => pattern.test(source))) ?? { ...needsReview, when: [] };
-  return { ...rule, source };
+  const lien = knownLien({ kind: rule.kind, source });
+  return { ...rule, ...(lien && { title: lien.title, explanation: lien.explanation }), source };
 };
 
 const schedule = (part: string) => new RegExp(`schedule\\s+b\\s*[-,–—]?\\s*(?:part|section)?\\s*(?:${part})\\b`, 'i');
