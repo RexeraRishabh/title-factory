@@ -1,0 +1,27 @@
+{
+  "id": "lien-explanations",
+  "title": "Each lien and judgment on a file says who is owed, how much, what it is and how to clear it",
+  "description": "A closer opens file 1008, whose commitment lists a mechanic's lien, an unpaid HOA assessment lien, a federal tax lien, a money judgment and a hospital lien. Each task shows the creditor, the amount and the recording reference read from the requirement, a plain-English explanation of that kind of lien and the step to clear it. The hospital lien is not a kind the app knows, so it keeps its original wording and is marked Needs review.",
+  "feature": "Lien explanations",
+  "tags": [
+    "liens",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    { "kind": "browser", "name": "open a file with liens on its commitment", "action": "open", "path": "/files/1008" },
+    { "kind": "browser", "name": "the mechanic's lien shows its creditor, amount and recording reference", "action": "expectText", "text": "Creditor: Lowcountry Plumbing and Heating, LLC · Amount: $7,480.00 · Recorded: Lien Book 212, Page 58" },
+    { "kind": "browser", "name": "and explains what a mechanic's lien is", "action": "expectText", "text": "A contractor or supplier says they were not paid for work or materials on the home and filed a claim against it. The claim stays with the home until it is paid and released." },
+    { "kind": "browser", "name": "and the step to clear it", "action": "expectText", "text": "To clear it: Ask the contractor for a payoff and a lien release, pay it at closing and record the release." },
+    { "kind": "browser", "name": "the HOA lien shows its creditor, amount and recording reference", "action": "expectText", "text": "Creditor: Tidewater Place Owners Association, Inc. · Amount: $2,145.00 · Recorded: Deed Book 4127, Page 311" },
+    { "kind": "browser", "name": "and the step to clear it", "action": "expectText", "text": "To clear it: Ask the association for a payoff of the past-due assessments and a release of lien to record at closing." },
+    { "kind": "browser", "name": "the tax lien explains itself", "action": "expectText", "text": "A government agency says the owner owes unpaid taxes and filed a claim against everything the owner holds, this home included. It must be paid and released before the buyer takes the home." },
+    { "kind": "browser", "name": "and the step to clear it", "action": "expectText", "text": "To clear it: Ask the tax agency for a payoff, pay it at closing and record its certificate of release." },
+    { "kind": "browser", "name": "the judgment shows its creditor, amount and case", "action": "expectText", "text": "Creditor: Savannah Bank Card Services · Amount: $5,118.30 · Recorded: Case No. SPCV24-01177" },
+    { "kind": "browser", "name": "and the step to clear it", "action": "expectText", "text": "To clear it: Ask the creditor for a payoff and a satisfaction of judgment to record at closing." },
+    { "kind": "browser", "name": "a kind the app does not know keeps its original wording", "action": "expectText", "text": "Release of the Hospital Lien filed by Memorial Health University Medical Center, Inc.", "exact": false },
+    { "kind": "browser", "name": "and is marked Needs review", "action": "expectText", "text": "Needs review Read the wording above and decide how to clear this lien." }
+  ]
+}

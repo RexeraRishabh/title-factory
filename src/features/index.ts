@@ -5,6 +5,7 @@ import { contingencyDeadlines } from './contingency-deadlines.ts';
 import { filePageFeature } from './file-page.ts';
 import { hoaEstoppel } from './hoa-estoppel.ts';
 import { home } from './home.ts';
+import { lienExplanations } from './lien-explanations.ts';
 import { newFile } from './new-file.ts';
 import { payoffLetter } from './payoff-letter.ts';
 import { riskRadar } from './risk-radar.ts';
@@ -18,6 +19,7 @@ export const features: Feature[] = [
   uploadProblem,
   hoaEstoppel,
   commitmentTasks,
+  lienExplanations,
   payoffLetter,
   filePageFeature,
   clientTracker,
