@@ -1,5 +1,5 @@
 import type { File, StatusId } from './files.ts';
-import type { Requirement } from './read/commitment.ts';
+import { type Requirement, sameRequirement } from './read/commitment.ts';
 import type { PayoffLetter } from './read/payoff.ts';
 import type { Estoppel, Every } from './read/estoppel.ts';
 
@@ -35,6 +35,22 @@ export const estoppelValues = (record: EstoppelRecord): { [K in keyof EstoppelVa
 export const tasksFor = (file: File, requirements: Requirement[]): Task[] => requirements
   .map(requirement => ({ ...requirement, done: false, due: new Date(Date.parse(`${file.closingDate}T00:00:00Z`) - requirement.daysBeforeClosing * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }))
   .sort((a, b) => b.daysBeforeClosing - a.daysBeforeClosing);
+
+/**
+ * A revised commitment's tasks on a file: each requirement still listed keeps its task, with its done state and what was recorded on it, under the revision's wording;
+ * a new requirement is an open task. Also how many were kept, and the tasks added and dropped.
+ */
+export const reviseTasks = (file: File, before: Task[], requirements: Requirement[]): { tasks: Task[]; kept: number; added: Task[]; dropped: Task[] } => {
+  const left = [...before];
+  const added: Task[] = [];
+  const tasks = tasksFor(file, requirements).map(task => {
+    const at = left.findIndex(old => sameRequirement(old.source, task.source));
+    if (at >= 0) return { ...left.splice(at, 1)[0]!, source: task.source };
+    added.push(task);
+    return task;
+  });
+  return { tasks, kept: tasks.length - added.length, added, dropped: left };
+};
 
 /** Where a file stands given its tasks: with none open it is clear to close, with any open it is back in curative. Every other status, and a file with no tasks, stays as set. */
 export const statusWith = (status: StatusId, tasks: Task[] = []): StatusId =>

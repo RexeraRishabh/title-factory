@@ -79,3 +79,9 @@ export const readCommitment = (text: string): Requirement[] | null => {
   }
   return items.map(item => item.replace(/\s+/g, ' ').trim()).filter(Boolean).map(requirementFor);
 };
+
+/** Whether two wordings are the same requirement: equal once case, spacing and punctuation are set aside. */
+export const sameRequirement = (a: string, b: string): boolean => {
+  const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return words(a) === words(b);
+};
