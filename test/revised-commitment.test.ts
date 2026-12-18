@@ -14,7 +14,7 @@ const requirements = async (name: string) => readCommitment(await pdfText(pdf(na
 const payoffTitle = 'The seller\'s old mortgage must be paid off at closing';
 const judgmentTitle = 'A court judgment against the seller must be paid off';
 const nameTitle = 'The seller must confirm a name that differs in the records';
-const lienTitle = 'A lien on the home must be paid and released';
+const lienTitle = "A contractor's lien must be paid and released";
 
 test('unit:revised-commitment — the revised sample keeps what is still listed with its progress, adds the new requirement and names the dropped one', async () => {
   const file = files.find(each => each.id === '1001')!;
@@ -130,16 +130,30 @@ test('unit:revised-commitment — uploading a revised commitment on the file pag
     assert.ok(page.includes('<li class="current">Clearing issues — now</li>'), 'a clear-to-close file with a new open requirement is clearing issues again');
     assert.match(await get('/'), />1632 Sandpiper Lane, Chandler, AZ 85224<\/a><span>[^<]* · Clearing issues<\/span>/);
 
+    // A revision that leaves nothing open: the summary is the page's one banner and says the file is clear.
+    for (; page.includes('Mark done: '); page = decode(await get('/files/1005'))) assert.equal(await post(page.match(/<form method="post" action="([^"]+\/done)">/)![1]!), 303);
+    assert.equal(await post('/files/1005/commitment', upload('maple-street')), 303);
+    page = decode(await get('/files/1005'));
+    assert.ok(page.includes('<strong>The revised commitment keeps 10 requirements. Nothing is blocking this file. Clear to close.</strong>'));
+    assert.equal(page.match(/class="notice/g)?.length, 1, 'one banner, not the summary and a clear-to-close notice');
+    assert.equal(await post('/files/1005/commitment', new FormData()), 303);
+    page = decode(await get('/files/1005?problem=unreadable'));
+    assert.ok(!page.includes('The revised commitment keeps'), 'an upload problem shows without the summary beside it');
+    assert.equal(await post('/files/1005/revision/dismiss'), 303);
+    page = decode(await get('/files/1005'));
+    assert.equal(page.match(/class="notice/g)?.length, 1);
+    assert.ok(page.includes('<p class="notice clear">Nothing is blocking this file. Clear to close.</p>'), 'dismissed, the clear notice stands alone');
+
     assert.equal(await post('/files/1008/commitment', upload('maple-street')), 303);
     page = decode(await get('/files/1008'));
-    assert.ok(page.includes('The revised commitment replaces 2 requirements and adds 8.'), 'a requirement whose wording changed is counted once, as replaced');
+    assert.ok(page.includes('The revised commitment replaces 3 requirements, adds 7 and drops 4.'), 'a requirement whose wording changed is counted once, as replaced');
     assert.ok(page.includes('Replaced: The seller must sign a sworn statement about the home. It was done, so it needs doing again.'), 'and says done work is open again');
     assert.ok(page.includes(`Replaced: ${payoffTitle}</p>`), 'an open one is just replaced');
     assert.ok(!page.includes(`Added: ${payoffTitle}`) && !page.includes(`Dropped: ${payoffTitle}`), 'never both added and dropped');
     const summary = page.slice(page.indexOf('The revised commitment'), page.indexOf('/revision/dismiss'));
     const shown = summary.slice(0, summary.indexOf('<details>'));
     assert.equal(shown.match(/<p>(Replaced|Added|Dropped): /g)?.length, 5, 'five rows show');
-    assert.ok(summary.includes('<summary>Show 5 more changes</summary>'), 'the rest open under a count');
-    assert.equal(summary.match(/<p>(Replaced|Added|Dropped): /g)?.length, 10);
+    assert.ok(summary.includes('<summary>Show 9 more changes</summary>'), 'the rest open under a count');
+    assert.equal(summary.match(/<p>(Replaced|Added|Dropped): /g)?.length, 14);
   });
 });

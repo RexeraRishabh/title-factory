@@ -36,7 +36,7 @@
       "kind": "browser",
       "name": "a requirement reworded since the earlier tasks is said once, as replaced",
       "action": "expectText",
-      "text": "The revised commitment replaces 2 requirements and adds 8."
+      "text": "The revised commitment replaces 3 requirements, adds 7 and drops 4."
     },
     {
       "kind": "browser",
@@ -48,7 +48,7 @@
       "kind": "browser",
       "name": "five rows show and the rest open under a count",
       "action": "expectText",
-      "text": "Show 5 more changes"
+      "text": "Show 9 more changes"
     },
     {
       "kind": "browser",
@@ -177,7 +177,7 @@
       "kind": "browser",
       "name": "the summary names the added requirement",
       "action": "expectText",
-      "text": "Added: A lien on the home must be paid and released"
+      "text": "Added: A contractor's lien must be paid and released"
     },
     {
       "kind": "browser",
@@ -196,7 +196,7 @@
       "kind": "browser",
       "name": "and it is the next step",
       "action": "expectText",
-      "text": "Next step: A lien on the home must be paid and released",
+      "text": "Next step: A contractor's lien must be paid and released",
       "exact": false
     },
     {
@@ -257,7 +257,7 @@
       "name": "finish the lien",
       "action": "click",
       "role": "button",
-      "text": "Mark done: A lien on the home must be paid and released"
+      "text": "Mark done: A contractor's lien must be paid and released"
     },
     {
       "kind": "browser",
