@@ -44,8 +44,8 @@ test('unit:risk — a file with no open requirements is on track, however close 
   assert.equal(riskOf(at, tasksOf(at, [hoa, payoff], [hoa]), today).reason, 'Mortgage payoff letter still outstanding, closing in 6 days', 'a done requirement is not blocking');
 });
 
-test('unit:risk — a file whose commitment is not read yet claims nothing is clear: it is watched, and at risk near closing', () => {
-  for (const [days, label] of [[5, 'at risk'], [14, 'at risk'], [15, 'watch'], [38, 'watch']] as const) {
+test('unit:risk — a file whose commitment is not read yet is neither on track nor at risk for requirements: it is watched', () => {
+  for (const [days, label] of [[2, 'watch'], [5, 'watch'], [14, 'watch'], [38, 'watch']] as const) {
     const unread = riskOf(file('2005', days), undefined, today);
     assert.equal(unread.label, label, `no commitment read, ${days} days out`);
     assert.equal(unread.reason, `Commitment not read yet, closing in ${days} days`);
