@@ -17,15 +17,15 @@ export type Contract = {
 };
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const day = String.raw`(?:${months.join('|')})\s+\d{1,2},\s+\d{4}|\d{1,2}/\d{1,2}/\d{4}`;
+export const day = String.raw`(?:${months.join('|')})\s+\d{1,2},\s+\d{4}|\d{1,2}/\d{1,2}/\d{4}`;
 const money = String.raw`\$(\d[\d,]*\d)(?:\.\d\d)?`;
 
-const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
+export const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 /** 'January 4, 2027' or '01/04/2027' as 2027-01-04. */
-const isoDate = (text: string): string => {
+export const isoDate = (text: string): string => {
   const [first, second, year] = flat(text).split(/[ ,/]+/) as [string, string, string];
-  const month = months.indexOf(first) + 1 || Number(first);
+  const month = months.findIndex(name => name.toLowerCase() === first.toLowerCase()) + 1 || Number(first);
   return `${year}-${String(month).padStart(2, '0')}-${second.padStart(2, '0')}`;
 };
 const dollars = (text: string): number => Number(text.replaceAll(',', ''));

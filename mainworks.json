@@ -51,6 +51,11 @@
       "name": "New file from contract",
       "url": "/files/new",
       "traps": []
+    },
+    {
+      "name": "Payoff letter",
+      "url": "/files/1001",
+      "traps": []
     }
   ]
 }
