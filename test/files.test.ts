@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { statuses, stepStates } from '../src/files.ts';
+import { date } from '../src/pages/layout.ts';
 
 test('unit:files — the seven statuses keep their order and plain-English labels', () => {
   assert.deepEqual(statuses.map(status => [status.id, status.label]), [
@@ -51,7 +52,7 @@ test('unit:files — npm start serves the list, each file page and a 404 with a 
     assert.deepEqual(labels, [...labels].sort((a, b) => a - b), 'in order');
 
     const file = await get('/files/1001');
-    for (const shown of ['418 Maple Street, Columbus, OH 43215', 'Dana Whitfield', 'Harold and June Pruitt', 'Buckeye Home Lending', '$425,000', 'Jan 14, 2027']) assert.ok(file.body.includes(shown), `the file page shows ${shown}`);
+    for (const shown of ['418 Maple Street, Columbus, OH 43215', 'Dana Whitfield', 'Harold and June Pruitt', 'Buckeye Home Lending', '$425,000', date(new Date(Date.now() + 27 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10))]) assert.ok(file.body.includes(shown), `the file page shows ${shown}`);
     assert.equal(file.body.match(/class="done"/g)?.length, 3);
     assert.equal(file.body.match(/class="current"/g)?.length, 1);
     assert.equal(file.body.match(/class="upcoming"/g)?.length, 3);
