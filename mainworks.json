@@ -56,6 +56,11 @@
       "name": "New file from contract",
       "url": "/files/new",
       "traps": []
+    },
+    {
+      "name": "HOA estoppel",
+      "url": "/files/1004",
+      "traps": []
     }
   ]
 }
