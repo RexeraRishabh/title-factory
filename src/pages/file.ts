@@ -1,6 +1,7 @@
 import { type File, statuses, stepStates } from '../files.ts';
-import { owners, type Task } from '../tasks.ts';
-import { date, escape, layout } from './layout.ts';
+import { type EstoppelRecord, estoppelValues, owners, type Task } from '../tasks.ts';
+import { everies } from '../read/estoppel.ts';
+import { date, escape, layout, list as words } from './layout.ts';
 
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
@@ -16,6 +17,59 @@ export const filePage = (file: File, tasks: Task[] = [], problem?: string): stri
     ['Closing', date(file.closingDate)],
   ];
   const address = `/files/${encodeURIComponent(file.id)}`;
+  const money = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const named = (record: EstoppelRecord) => estoppelValues(record).association ?? 'Association not named';
+  /** Each association with a special assessment, said once above the tasks so it is seen as soon as the estoppel is read. */
+  const assessments = tasks.flatMap(task => task.estoppels ?? []).filter(record => estoppelValues(record).specialAssessment)
+    .map(record => `<p class="problem">${escape(named(record))} has a ${money(estoppelValues(record).specialAssessment!)} special assessment on this home. Agree who pays it before closing.</p>\n`).join('');
+  /** An HOA task's estoppels: one record per association, a form to check until confirmed, then the upload for the next one. */
+  const estoppelPart = (task: Task): string => {
+    if (task.kind !== 'hoa') return '';
+    const at = `${address}/tasks/${tasks.indexOf(task)}`;
+    const records = task.estoppels ?? [];
+    const fields = [['association', 'Association', 'the association name'], ['dues', 'Regular dues', 'the regular dues'], ['duesEvery', 'How often', 'how often dues are paid'], ['specialAssessment', 'Special assessment', 'the special assessment'], ['transferFee', 'Transfer fee', 'the transfer fee']] as const;
+    const record = (record: EstoppelRecord, number: number): string => {
+      const name = named(record);
+      const values = estoppelValues(record);
+      const id = (field: string) => `${field}-${tasks.indexOf(task)}-${number}`;
+      const quote = (field: keyof typeof record.read) => record.read[field].source && `<p class="source">From the estoppel: “${escape(record.read[field].source)}”</p>`;
+      const callout = values.specialAssessment ? `<p class="problem">Special assessment: ${money(values.specialAssessment)}</p>\n` : '';
+      if (record.confirmed) {
+        const { confirmed } = record;
+        const shown = { dues: `${money(confirmed.dues)} a ${confirmed.duesEvery}`, specialAssessment: confirmed.specialAssessment ? money(confirmed.specialAssessment) : 'None', transferFee: money(confirmed.transferFee) };
+        return `<section class="estoppel">
+<h3>${escape(name)}</h3>
+${callout}${(['dues', 'specialAssessment', 'transferFee'] as const).map(field => {
+          const corrected = confirmed.corrected.includes(field) || (field === 'dues' && confirmed.corrected.includes('duesEvery'));
+          return `<div class="read"><b>${fields.find(([each]) => each === field)![1]}: ${shown[field]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${quote(field)}</div>`;
+        }).join('\n')}
+</section>`;
+      }
+      const missing = fields.filter(([field]) => record.read[field].value === null).map(([, , words]) => words);
+      const input = (field: 'association' | 'dues' | 'specialAssessment' | 'transferFee', label: string, attributes: string) =>
+        `<label for="${id(field)}">${label}</label><input id="${id(field)}" name="${field}" aria-label="${label.replace(' ($)', '')} for ${escape(name)}" ${attributes} required value="${escape(String(values[field] ?? ''))}">`;
+      const amount = 'type="number" min="0" step="0.01"';
+      return `<section class="estoppel">
+<h3>${escape(name)}</h3>
+${callout}<form method="post" action="${at}/estoppels/${number}/confirm">${missing.length ? `
+<p class="notice">We could not find ${words(missing)} in this estoppel. Type ${missing.length > 1 ? 'them' : 'it'} below.</p>` : ''}
+<div class="field">${input('association', 'Association', '')}${quote('association')}</div>
+<div class="field pair"><div>${input('dues', 'Regular dues ($)', amount)}</div><div><label for="${id('duesEvery')}">How often</label><select id="${id('duesEvery')}" name="duesEvery" required>
+${values.duesEvery ? '' : '<option value="" selected>Choose</option>\n'}${everies.map(every => `<option value="${every}"${every === values.duesEvery ? ' selected' : ''}>Every ${every}</option>`).join('\n')}
+</select></div>${quote('dues')}</div>
+<div class="field">${input('specialAssessment', 'Special assessment ($)', amount)}${quote('specialAssessment')}</div>
+<div class="field">${input('transferFee', 'Transfer fee ($)', amount)}${quote('transferFee')}</div>
+<p class="actions"><button aria-label="Confirm estoppel: ${escape(name)}">Confirm estoppel</button></p>
+</form>
+</section>`;
+    };
+    return `${records.map(record).join('\n')}
+<form method="post" action="${at}/estoppel" enctype="multipart/form-data">
+<label for="estoppel-${tasks.indexOf(task)}">${records.length ? 'Another association\'s estoppel PDF' : 'Estoppel PDF, one per association'}</label><input id="estoppel-${tasks.indexOf(task)}" type="file" name="estoppel" accept="application/pdf" required>
+<p class="actions"><button>Read estoppel</button><button name="sample" value="sub" formnovalidate class="quiet">Use the sample estoppel</button><button name="sample" value="master" formnovalidate class="quiet">Use the sample master association estoppel</button></p>
+</form>
+`;
+  };
   const open = tasks.filter(task => !task.done);
   const done = tasks.filter(task => task.done);
   const next = open[0];
@@ -27,7 +81,7 @@ export const filePage = (file: File, tasks: Task[] = [], problem?: string): stri
 <span>Due ${date(task.due)} · ${days} ${days === 1 ? 'day' : 'days'} before closing · ${owners[task.owner]}</span>
 <p>${escape(task.explanation)}</p>
 <span>From the commitment: <q>${escape(task.source)}</q></span>
-<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
+${estoppelPart(task)}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
   /** The first five rows, with the rest behind a count that expands. */
@@ -57,7 +111,7 @@ ${facts.map(([name, value]) => `<div class="row"><dt>${name}</dt><dd>${escape(va
 ${file.contingencies.map(contingency => `<li>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : 'no deadline'}</li>`).join('\n')}
 </ul>` : ''}${seconds === undefined ? '' : `
 <p>Created from contract in ${Math.floor(seconds / 60)} min ${seconds % 60} s</p>`}
-${problem ? `<p class="problem">${problem}</p>\n` : ''}${taskList}<h2>Add title commitment</h2>
+${problem ? `<p class="problem">${problem}</p>\n` : ''}${assessments}${taskList}<h2>Add title commitment</h2>
 <p>${tasks.length ? 'Adding another commitment replaces the tasks above.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
 <form method="post" action="${address}/commitment" enctype="multipart/form-data">
 <div class="field"><label for="commitment">Commitment PDF</label><input id="commitment" type="file" name="commitment" accept="application/pdf" required></div>

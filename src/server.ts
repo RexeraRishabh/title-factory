@@ -8,6 +8,7 @@ import { statusWith, tasksFor } from './tasks.ts';
 import { pdfText } from './read/pdf.ts';
 import { readCommitment } from './read/commitment.ts';
 import { readContract } from './read/contract.ts';
+import { everies, readEstoppel } from './read/estoppel.ts';
 import { filePage } from './pages/file.ts';
 import { homePage } from './pages/home.ts';
 import { confirmPage, newFilePage } from './pages/new-file.ts';
@@ -17,11 +18,15 @@ import { rank } from './risk.ts';
 
 const sampleContract = new URL('../data/samples/contract/linden-avenue.pdf', import.meta.url);
 const sampleCommitment = new URL('../data/samples/commitment/maple-street.pdf', import.meta.url);
+/** The sample estoppels a closer can try: the neighbourhood association's, and its master association's. */
+const sampleEstoppels = { sub: new URL('../data/samples/estoppel/maple-commons.pdf', import.meta.url), master: new URL('../data/samples/estoppel/olentangy-master.pdf', import.meta.url) };
 
-/** Why a document just added gave no tasks, by the name the file page's address carries. */
+/** Why a document just added changed nothing, by the name the file page's address carries. */
 const problems: Record<string, string> = {
   unreadable: 'We could not read this file as a PDF, so no tasks were added. Choose the title commitment PDF.',
   'no-requirements': 'This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.',
+  'unreadable-estoppel': 'We could not read this file as a PDF, so no estoppel was read. Choose the estoppel PDF.',
+  'not-estoppel': 'This document does not look like an HOA estoppel, so no record was added. Choose the estoppel.',
 };
 
 /** The commit this app was started from, read once: COMMIT_SHA, else git's checked-out commit, else "unknown". */
@@ -63,7 +68,7 @@ http.createServer(async (request, response) => {
   }
   if (request.method === 'GET' && path === '/version') return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ commit }));
 
-  const [, id, action, index, change] = path.match(/^\/files\/([^/]+)(?:\/(commitment|status|tasks\/(\d+)\/(done|reopen)))?$/) ?? [];
+  const [, id, action, index, change, number] = path.match(/^\/files\/([^/]+)(?:\/(commitment|status|tasks\/(\d+)\/(done|reopen|estoppel|estoppels\/(\d+)\/confirm)))?$/) ?? [];
   const file = files.find(file => encodeURIComponent(file.id) === id);
   if (request.method === 'POST' && file && action) {
     const address = `/files/${id}`;
@@ -85,8 +90,34 @@ http.createServer(async (request, response) => {
       return go(address);
     }
     const task = tasks.get(file.id)?.[Number(index)];
-    if (task) {
+    if (task && (change === 'done' || change === 'reopen')) {
       task.done = change === 'done';
+      return go(address);
+    }
+    if (task?.kind === 'hoa' && change === 'estoppel') {
+      const form = await formOf(request);
+      const upload = form.get('estoppel');
+      const bytes = form.has('sample') ? readFileSync(sampleEstoppels[form.get('sample') === 'master' ? 'master' : 'sub']) : upload instanceof Blob ? new Uint8Array(await upload.arrayBuffer()) : new Uint8Array();
+      const text = await pdfText(bytes).catch(() => null);
+      if (text === null) return go(`${address}?problem=unreadable-estoppel`);
+      const read = readEstoppel(text);
+      if (Object.values(read).every(value => value.value === null)) return go(`${address}?problem=not-estoppel`);
+      // One record per association: reading an association's estoppel again replaces its record in place.
+      const records = task.estoppels ??= [];
+      const same = records.findIndex(record => read.association.value !== null && record.read.association.value === read.association.value);
+      records.splice(same < 0 ? records.length : same, same < 0 ? 0 : 1, { read });
+      return go(address);
+    }
+    const record = task?.estoppels?.[Number(number)];
+    if (record && number !== undefined) {
+      const form = await formOf(request);
+      const text = (name: string) => String(form.get(name) ?? '').trim();
+      const amount = (name: string) => text(name) !== '' && Number(text(name)) >= 0 ? Math.round(Number(text(name)) * 100) / 100 : null;
+      const [association, duesEvery, dues, specialAssessment, transferFee] = [text('association'), everies.find(every => every === text('duesEvery')), amount('dues'), amount('specialAssessment'), amount('transferFee')];
+      if (association && duesEvery && dues !== null && specialAssessment !== null && transferFee !== null) {
+        const checked = { association, dues, duesEvery, specialAssessment, transferFee };
+        record.confirmed = { ...checked, corrected: (Object.keys(checked) as (keyof typeof checked)[]).filter(name => checked[name] !== record.read[name].value) };
+      }
       return go(address);
     }
   }
