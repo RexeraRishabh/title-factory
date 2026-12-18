@@ -59,10 +59,14 @@ const withApp = async (check: (app: { get: (path: string) => Promise<{ status: n
   }
 };
 
-test('unit:read-contract — every field read from each sample contract equals its expected.json value and quotes the contract', async () => {
+test('unit:read-contract — every field read from each sample contract equals its expected.json value and quotes the contract, within 10 seconds', async () => {
   for (const name of ['linden-avenue', 'harbor-court', 'missing-fields']) {
+    const started = performance.now();
     const text = await pdfText(readFileSync(sample(`${name}.pdf`)));
     const contract = await readContract(text);
+    const seconds = (performance.now() - started) / 1000;
+    console.log(`Reading ${name}.pdf took ${seconds.toFixed(2)} s`);
+    assert.ok(seconds <= 10, `${name}: reading took ${seconds.toFixed(2)} s, over the 10 s limit`);
     const { contingencies, ...fields } = contract;
     assert.deepEqual({
       ...Object.fromEntries(Object.entries(fields).map(([field, read]) => [field, read.value])),
@@ -91,10 +95,14 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
     const fromSample = await post('/files/new', useSample);
     const fromUpload = await upload(readFileSync(sample('linden-avenue.pdf')), 'contract.pdf');
     assert.equal(fromUpload.status, 200);
-    assert.equal(fromUpload.body, await fromSample.text(), 'uploading the sample PDF gives the page the sample button gives');
+    const unstamped = (page: string) => page.replace(/name="contractAddedAt" value="[^"]*"/, '');
+    assert.equal(unstamped(fromUpload.body), unstamped(await fromSample.text()), 'uploading the sample PDF gives the page the sample button gives');
     assert.deepEqual(shown(fromUpload.body), expected('linden-avenue'));
 
+    const beforeUpload = Date.now();
     const other = await upload(readFileSync(sample('harbor-court.pdf')), 'harbor.pdf');
+    const addedAt = Date.parse(inputs(other.body).find(field => field[0] === 'contractAddedAt')![1]);
+    assert.ok(addedAt >= beforeUpload && addedAt <= Date.now(), 'the form carries when the contract was added');
     assert.deepEqual(shown(other.body), expected('harbor-court'));
     for (const quote of ['“The total purchase price is $447,000”', '“Buyer will deposit $10,000 as earnest money”', '(b) Loan approval. Buyer has until 01/08/2027 to obtain written loan approval from a lender of Buyer&#39;s choice.']) assert.ok(other.body.includes(quote), `the form quotes ${quote}`);
 
@@ -103,7 +111,9 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
     assert.equal(listBefore.match(/href="\/files\/\d+"/g)?.length, 3);
 
     const corrected = new URLSearchParams(inputs(other.body).map(([name, value]) => [name, name === 'buyer' ? 'Samuel Okafor & Grace Okafor-Bell' : name === 'price' ? '449500' : value]));
+    await new Promise(resolve => setTimeout(resolve, 2100));
     const confirmed = await post('/files', corrected);
+    const sinceAdded = Math.floor((Date.now() - addedAt) / 1000);
     assert.equal(confirmed.status, 303);
     const location = confirmed.headers.get('location')!;
     assert.match(location, /^\/files\/\d+$/);
@@ -111,6 +121,11 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
     assert.equal(page.status, 200);
     for (const text of ['902 Harbor Court, Unit 12, Sarasota, FL 34236', 'Samuel Okafor &#38; Grace Okafor-Bell', 'Coastal Pines Development LLC', '$449,500', 'Feb 12, 2027', '$10,000', 'Inspection — due Dec 4, 2026', 'Loan approval — due Jan 8, 2027', 'Sale of Buyer&#39;s current home — due Jan 15, 2027', '<li class="current">Opened — now</li>']) assert.ok(page.body.includes(text), `the file page shows ${text}`);
     assert.ok(!page.body.includes('$447,000'), 'the corrected price replaced the read one');
+    const took = /<p>Created from contract in (\d+) min (\d+) s<\/p>/.exec(page.body);
+    assert.ok(took, 'the file page shows the time from contract to confirmed file');
+    const shownSeconds = Number(took[1]) * 60 + Number(took[2]);
+    assert.ok(shownSeconds >= 2 && shownSeconds <= sinceAdded, `the time shown runs from the upload to the confirm, got ${took[0]}`);
+    assert.ok(!(await get('/files/1001')).body.includes('Created from contract'), 'a file not created from a contract shows no such time');
 
     const listAfter = (await get('/')).body;
     assert.equal(listAfter.match(/href="\/files\/\d+"/g)?.length, 4);
@@ -118,10 +133,14 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
 
     const incomplete = new URLSearchParams(corrected);
     incomplete.set('closingDate', '');
-    const refused = await post('/files', incomplete);
-    assert.equal(refused.status, 303);
-    assert.equal(refused.headers.get('location'), '/files/new', 'a confirm without a closing date goes back to the start');
-    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'and creates nothing');
+    const unstampedConfirm = new URLSearchParams(corrected);
+    unstampedConfirm.delete('contractAddedAt');
+    for (const [why, form] of [['a closing date', incomplete], ['the time the contract was added', unstampedConfirm]] as const) {
+      const refused = await post('/files', form);
+      assert.equal(refused.status, 303);
+      assert.equal(refused.headers.get('location'), '/files/new', `a confirm without ${why} goes back to the start`);
+      assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'and creates nothing');
+    }
   });
 });
 
@@ -132,8 +151,8 @@ test('unit:read-contract — an unreadable file or a missing field leaves the fo
       assert.equal(page.status, 200, `${what} does not fail the page`);
       assert.ok(page.body.includes('We could not read this file as a contract PDF. Type the details below'), `${what}: the form says the file could not be read`);
       const fields = inputs(page.body);
-      assert.deepEqual(fields.map(field => field[0]), ['property', 'buyer', 'seller', 'price', 'closingDate', 'earnestMoney', 'contingency', 'deadline'], `${what}: every field is there to type`);
-      assert.ok(fields.every(field => field[1] === ''), `${what}: every field is empty`);
+      assert.deepEqual(fields.map(field => field[0]), ['contractAddedAt', 'property', 'buyer', 'seller', 'price', 'closingDate', 'earnestMoney', 'contingency', 'deadline'], `${what}: every field is there to type`);
+      assert.ok(fields.slice(1).every(field => field[1] === ''), `${what}: every field is empty`);
       assert.ok(!page.body.includes('From the contract'), `${what}: nothing is quoted`);
     }
 

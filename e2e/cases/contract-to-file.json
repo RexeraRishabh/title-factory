@@ -1,7 +1,7 @@
 {
   "id": "contract-to-file",
   "title": "A purchase contract becomes a confirmed file",
-  "description": "From the file list a closer picks 'New file from contract' and uses the sample contract. The confirm form shows the property, buyer, seller, price, closing date, earnest money and each contingency with its deadline, each beside the contract text it was read from. The closer corrects the buyer and one deadline in place and confirms. The new file's page shows the confirmed values and the file is Opened, and the file list shows it.",
+  "description": "From the file list a closer picks 'New file from contract' and uses the sample contract. The confirm form shows the property, buyer, seller, price, closing date, earnest money and each contingency with its deadline, each beside the contract text it was read from. The closer corrects the buyer and one deadline in place and confirms. The new file's page shows the confirmed values and how long the contract took to become a file, the file is Opened, and the file list shows it.",
   "feature": "New file from contract",
   "tags": [
     "files",
@@ -182,6 +182,13 @@
       "name": "the file is opened",
       "action": "expectText",
       "text": "Opened — now"
+    },
+    {
+      "kind": "browser",
+      "name": "the time from contract to confirmed file",
+      "action": "expectText",
+      "text": "Created from contract in 0 min",
+      "exact": false
     },
     {
       "kind": "browser",
