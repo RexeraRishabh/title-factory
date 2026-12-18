@@ -40,3 +40,14 @@ export const stepStates = (id: StatusId): { label: string; state: 'done' | 'curr
   const at = statuses.findIndex(status => status.id === id);
   return statuses.map((status, index) => ({ label: status.label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' }));
 };
+
+/** Today as YYYY-MM-DD, the same UTC day the sample dates are counted from. */
+export const today = (): string => new Date().toISOString().slice(0, 10);
+
+/** How close a deadline is, in the words the file page shows, and whether it has passed. */
+export const daysLeft = (deadline: string | null, today: string): { words: string; missed: boolean } => {
+  if (!deadline) return { words: 'no deadline', missed: false };
+  const days = Math.round((Date.parse(deadline) - Date.parse(today)) / 86400000);
+  const count = `${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}`;
+  return { words: days < 0 ? `missed ${count} ago` : days ? `${count} left` : 'due today', missed: days < 0 };
+};

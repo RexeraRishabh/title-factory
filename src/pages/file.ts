@@ -1,4 +1,4 @@
-import { type File, statuses, stepStates } from '../files.ts';
+import { type File, daysLeft, statuses, stepStates, today } from '../files.ts';
 import { type ConfirmedPayoff, type EstoppelRecord, estoppelValues, owners, payoffShortfall, type Task } from '../tasks.ts';
 import { everies } from '../read/estoppel.ts';
 import { date, escape, layout, list as words } from './layout.ts';
@@ -7,6 +7,7 @@ const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
 /** A file's page. `tasks` is in list order, which is also each task's number in its done and reopen addresses; `problem` says why a document just added gave no tasks. */
 export const filePage = (file: File, tasks: Task[] = [], problem?: string): string => {
+  const finished = file.status === 'closed' || file.status === 'recorded';
   const dollars = (amount: number) => `$${amount.toLocaleString('en-US')}`;
   const facts: [string, string][] = [
     ['Buyer', file.buyer],
@@ -144,7 +145,10 @@ ${facts.map(([name, value]) => `<div class="row"><dt>${name}</dt><dd>${escape(va
 </dl>${file.contingencies?.length ? `
 <h2>Contingencies</h2>
 <ul>
-${file.contingencies.map(contingency => `<li>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : 'no deadline'}</li>`).join('\n')}
+${[...file.contingencies].sort((a, b) => (a.deadline ?? '9').localeCompare(b.deadline ?? '9')).map(contingency => {
+  const { words: left, missed } = daysLeft(contingency.deadline, today());
+  return `<li class="deadline"><span>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : left}</span>${contingency.deadline && !finished ? `<span class="${missed ? 'missed' : 'left'}">${left}</span>` : ''}</li>`;
+}).join('\n')}
 </ul>` : ''}${seconds === undefined ? '' : `
 <p>Created from contract in ${Math.floor(seconds / 60)} min ${seconds % 60} s</p>`}
 ${problem ? `<p class="problem">${problem}</p>\n` : ''}${assessments}${taskList}<h2>Add title commitment</h2>
