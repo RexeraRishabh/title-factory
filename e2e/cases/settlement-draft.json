@@ -1,0 +1,225 @@
+{
+  "id": "settlement-draft",
+  "title": "The settlement statement draft sums confirmed payoffs, HOA charges, tax proration and fees, each naming its source",
+  "description": "A closer opens a file from the sample contract (closing Jan 22, 2027) and adds the sample commitment. The settlement statement draft shows the payoff and HOA lines as waiting on the payoff letter and the HOA estoppel, with totals marked incomplete. The closer confirms the sample payoff letter and estoppel on their tasks. The draft then shows buyer and seller columns: the payoff with 7 days of per diem, the HOA dues prorated by day, the special assessment and transfer fee, the property tax prorated by day and the sample fees, each line naming its document and text, and the cash due from the buyer and net proceeds to the seller to the cent.",
+  "feature": "Settlement draft",
+  "tags": [
+    "settlement",
+    "payoff",
+    "estoppel"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract, which closes on Jan 22, 2027 at $289,500 with $5,000 earnest money",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "open the settlement statement draft",
+      "action": "click",
+      "role": "link",
+      "text": "Open the settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "the draft is open",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff line waits on the payoff letter instead of a number",
+      "action": "expectText",
+      "text": "Waiting on the payoff letter"
+    },
+    {
+      "kind": "browser",
+      "name": "the HOA line waits on the estoppel instead of a number",
+      "action": "expectText",
+      "text": "Waiting on the HOA estoppel"
+    },
+    {
+      "kind": "browser",
+      "name": "the totals are marked incomplete and say what they wait on",
+      "action": "expectText",
+      "text": "Totals are incomplete. Waiting on the payoff letter and the HOA estoppel."
+    },
+    {
+      "kind": "browser",
+      "name": "the cash due from the buyer is marked incomplete",
+      "action": "expectText",
+      "text": "Incomplete"
+    },
+    {
+      "kind": "browser",
+      "name": "go back to the file",
+      "action": "click",
+      "role": "link",
+      "text": "Back to the file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample payoff letter",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample payoff letter"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm the payoff as read",
+      "action": "click",
+      "role": "button",
+      "text": "Confirm payoff"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample estoppel",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample estoppel"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm the estoppel as read",
+      "action": "click",
+      "role": "button",
+      "text": "Confirm estoppel: Maple Street Commons Homeowners Association, Inc."
+    },
+    {
+      "kind": "browser",
+      "name": "open the settlement statement draft again",
+      "action": "click",
+      "role": "link",
+      "text": "Open the settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "buyer and seller columns",
+      "action": "expectText",
+      "text": "Buyer pays"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller column",
+      "action": "expectText",
+      "text": "Seller gets"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff names the letter and its text, with 7 days of per diem from Jan 15 to Jan 22",
+      "action": "expectText",
+      "text": "Payoff letter: “Total Payoff Amount: $187,436.52” plus 7 days at “Per Diem Interest: $41.37”"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff charged to the seller",
+      "action": "expectText",
+      "text": "−$187,726.11"
+    },
+    {
+      "kind": "browser",
+      "name": "the dues line, prorated for Jan 1 to closing",
+      "action": "expectText",
+      "text": "Maple Street Commons Homeowners Association, Inc. dues, Jan 1 to closing"
+    },
+    {
+      "kind": "browser",
+      "name": "the dues name the estoppel and its text",
+      "action": "expectText",
+      "text": "Maple Street Commons Homeowners Association, Inc. estoppel: “Regular assessments: $285.00 per month”"
+    },
+    {
+      "kind": "browser",
+      "name": "21 of January's 31 days of dues",
+      "action": "expectText",
+      "text": "−$193.06"
+    },
+    {
+      "kind": "browser",
+      "name": "the special assessment names the estoppel and its text",
+      "action": "expectText",
+      "text": "Maple Street Commons Homeowners Association, Inc. estoppel: “Special assessment: $4,200.00 for roof replacement, levied November 3, 2026, due in full at transfer”"
+    },
+    {
+      "kind": "browser",
+      "name": "the special assessment charged to the seller",
+      "action": "expectText",
+      "text": "−$4,200.00"
+    },
+    {
+      "kind": "browser",
+      "name": "the transfer fee names the estoppel and its text",
+      "action": "expectText",
+      "text": "Maple Street Commons Homeowners Association, Inc. estoppel: “Transfer fee: $350.00 payable to the Association at closing”"
+    },
+    {
+      "kind": "browser",
+      "name": "the property tax names its source",
+      "action": "expectText",
+      "text": "Sample fee schedule: “Property taxes: $4,380.00 a year, paid in arrears for the calendar year”"
+    },
+    {
+      "kind": "browser",
+      "name": "21 of 365 days of property tax",
+      "action": "expectText",
+      "text": "−$252.00"
+    },
+    {
+      "kind": "browser",
+      "name": "the sale price names the file details",
+      "action": "expectText",
+      "text": "File details: Sale price: $289,500"
+    },
+    {
+      "kind": "browser",
+      "name": "the cash due row",
+      "action": "expectText",
+      "text": "Cash due from buyer"
+    },
+    {
+      "kind": "browser",
+      "name": "cash due from the buyer, to the cent, no longer marked incomplete",
+      "action": "expectText",
+      "text": "$284,879.94"
+    },
+    {
+      "kind": "browser",
+      "name": "net proceeds to the seller",
+      "action": "expectText",
+      "text": "Net proceeds to seller"
+    },
+    {
+      "kind": "browser",
+      "name": "net proceeds to the seller, to the cent",
+      "action": "expectText",
+      "text": "$95,478.83"
+    }
+  ]
+}
