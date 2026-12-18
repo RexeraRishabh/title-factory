@@ -36,6 +36,11 @@
       "name": "Home",
       "url": "/",
       "traps": []
+    },
+    {
+      "name": "File page",
+      "url": "/files/1001",
+      "traps": []
     }
   ]
 }

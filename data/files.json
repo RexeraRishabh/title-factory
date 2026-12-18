@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1001",
+    "property": "418 Maple Street, Columbus, OH 43215",
+    "buyer": "Dana Whitfield",
+    "seller": "Harold and June Pruitt",
+    "lender": "Buckeye Home Lending",
+    "price": 425000,
+    "closingDate": "2027-01-14",
+    "status": "curative"
+  },
+  {
+    "id": "1002",
+    "property": "77 Harbor View Drive, Unit 3B, Tampa, FL 33602",
+    "buyer": "Marcus and Elena Ortiz",
+    "seller": "Bayside Holdings LLC",
+    "lender": "Gulf Coast Credit Union",
+    "price": 312500,
+    "closingDate": "2027-01-29",
+    "status": "commitment"
+  },
+  {
+    "id": "1003",
+    "property": "2250 Juniper Ridge Road, Boise, ID 83702",
+    "buyer": "Priya Raman",
+    "seller": "Thomas Keller",
+    "lender": "Cash purchase, no lender",
+    "price": 689000,
+    "closingDate": "2027-01-06",
+    "status": "clear-to-close"
+  }
+]

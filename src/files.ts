@@ -1,0 +1,33 @@
+/** The seven statuses a title file moves through, in order. Every page reads labels from here. */
+export const statuses = [
+  { id: 'opened', label: 'Opened', meaning: 'The contract is in and the file is set up.' },
+  { id: 'search', label: 'Title search', meaning: 'We are searching the property records.' },
+  { id: 'commitment', label: 'Commitment issued', meaning: 'The title commitment is out and lists what must be cleared.' },
+  { id: 'curative', label: 'Clearing issues', meaning: 'We are clearing payoffs, liens and other requirements.' },
+  { id: 'clear-to-close', label: 'Clear to close', meaning: 'Everything is cleared and the closing can go ahead.' },
+  { id: 'closed', label: 'Closed', meaning: 'The papers are signed and the money has moved.' },
+  { id: 'recorded', label: 'Recorded', meaning: 'The county has recorded the deed. The file is finished.' },
+] as const;
+
+export type StatusId = (typeof statuses)[number]['id'];
+
+export type File = {
+  id: string;
+  property: string;
+  buyer: string;
+  seller: string;
+  lender: string;
+  /** Whole dollars. */
+  price: number;
+  /** YYYY-MM-DD. */
+  closingDate: string;
+  status: StatusId;
+};
+
+export const statusLabel = (id: StatusId): string => statuses.find(status => status.id === id)!.label;
+
+/** Every step of the flow, marked done, current or upcoming for a file at the given status. */
+export const stepStates = (id: StatusId): { label: string; state: 'done' | 'current' | 'upcoming' }[] => {
+  const at = statuses.findIndex(status => status.id === id);
+  return statuses.map((status, index) => ({ label: status.label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' }));
+};

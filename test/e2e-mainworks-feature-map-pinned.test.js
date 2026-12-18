@@ -1,11 +1,11 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const { spawn } = require('node:child_process');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
-const net = require('node:net');
+import test from 'node:test';
+import assert from 'node:assert';
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import net from 'node:net';
 
-const root = join(__dirname, '..');
+const root = join(import.meta.dirname, '..');
 
 const freePort = () => new Promise((resolve, reject) => {
   const probe = net.createServer().listen(0, '127.0.0.1', () => {
@@ -29,7 +29,7 @@ test('unit:e2e-mainworks-feature-map-pinned — mainworks.json serves the real a
     assert.ok(home, `the declared serve answers on the PORT it is given (${port})`);
 
     assert.match(home.type, /^text\/html/, 'the home page is the application, not mainworks.json');
-    assert.match(home.body, /Title Factory/);
+    assert.match(home.body, /Clear to Close/);
     assert.notEqual(home.body, readFileSync(join(root, 'mainworks.json'), 'utf8'));
     for (const feature of features) {
       assert.deepEqual(feature.traps, [], `${feature.name} declares its traps`);
