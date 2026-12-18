@@ -18,7 +18,7 @@ export const filePage = (file: File, tasks: Task[] = [], problem?: string): stri
   const money = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   const payoffs = tasks.flatMap(task => task.payoff?.confirmed ?? []);
   for (const payoff of payoffs) facts.push(['Payoff', `${money(payoff.amount)} good through ${date(payoff.goodThrough)}, then ${money(payoff.perDiem)} a day`]);
-  /** Said on the task and above the tasks when a payoff runs out before closing. */
+  /** Said once, on the payoff task, when a payoff runs out before closing. */
   const expiry = (payoff: ConfirmedPayoff): string => {
     const short = payoffShortfall(file, payoff);
     return short ? `<p class="problem">This payoff expires ${short.days} ${short.days === 1 ? 'day' : 'days'} before closing. ${short.days === 1 ? 'That 1 day adds' : `Those ${short.days} days add`} ${money(short.cost)} at ${money(payoff.perDiem)} a day. Ask the lender for a new payoff letter.</p>\n` : '';
@@ -67,11 +67,11 @@ ${field('perDiem', 'Per diem ($ a day)', 'type="number" min="0" step="0.01"')}
 ${payoffPart(task)}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
-  /** The first five rows, with the rest behind a count that expands. */
+  /** The first five rows, with the rest behind a count that expands, open when it hides a payoff to check or one that expires before closing. */
   const list = (rows: Task[]): string => `<ul>
 ${rows.slice(0, 5).map(item).join('\n')}
 </ul>${rows.length > 5 ? `
-<details${rows.slice(5).some(task => task.payoff && !task.payoff.confirmed) ? ' open' : ''}><summary>Show ${rows.length - 5} more</summary>
+<details${rows.slice(5).some(task => task.payoff && (!task.payoff.confirmed || payoffShortfall(file, task.payoff.confirmed))) ? ' open' : ''}><summary>Show ${rows.length - 5} more</summary>
 <ul>
 ${rows.slice(5).map(item).join('\n')}
 </ul>
@@ -94,7 +94,7 @@ ${facts.map(([name, value]) => `<div class="row"><dt>${name}</dt><dd>${escape(va
 ${file.contingencies.map(contingency => `<li>${escape(contingency.name)} — ${contingency.deadline ? `due ${date(contingency.deadline)}` : 'no deadline'}</li>`).join('\n')}
 </ul>` : ''}${seconds === undefined ? '' : `
 <p>Created from contract in ${Math.floor(seconds / 60)} min ${seconds % 60} s</p>`}
-${problem ? `<p class="problem">${problem}</p>\n` : ''}${payoffs.map(expiry).join('')}${taskList}<h2>Add title commitment</h2>
+${problem ? `<p class="problem">${problem}</p>\n` : ''}${taskList}<h2>Add title commitment</h2>
 <p>${tasks.length ? 'Adding another commitment replaces the tasks above.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
 <form method="post" action="${address}/commitment" enctype="multipart/form-data">
 <div class="field"><label for="commitment">Commitment PDF</label><input id="commitment" type="file" name="commitment" accept="application/pdf" required></div>

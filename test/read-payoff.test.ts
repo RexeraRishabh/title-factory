@@ -74,8 +74,8 @@ const payoffTask = (page: string) => {
   };
 };
 const fact = (page: string, name: string) => decode(page.match(new RegExp(`<dt>${name}</dt><dd>(.*?)</dd>`))?.[1] ?? '');
-/** The warning the file page shows above its tasks. */
-const pageWarning = (page: string) => decode(page.slice(0, page.indexOf('<h2>What is blocking')).match(/<p class="problem">(.*?)<\/p>/)?.[1] ?? '');
+/** Every warning on the file page: the expiry is said once, on the payoff task. */
+const warnings = (page: string) => [...page.matchAll(/<p class="problem">(.*?)<\/p>/g)].map(match => decode(match[1]!));
 
 test('unit:read-payoff — amount, good-through date and per diem of three differently-worded sample letters equal the checked-in values, each with the letter text it came from', async () => {
   const sources: Record<string, string[]> = {
@@ -114,7 +114,7 @@ test('unit:read-payoff — a letter missing a value leaves that field empty inst
   });
 });
 
-test('unit:read-payoff — an uploaded letter shows the three values beside their letter text; confirming records them, marks the corrected one and warns on the task and the file page when the payoff expires before closing', async () => {
+test('unit:read-payoff — an uploaded letter shows the three values beside their letter text; confirming records them, marks the corrected one and warns once on the file page, on the payoff task, when the payoff expires before closing', async () => {
   await withApp(async ({ get, post }) => {
     const { file, task } = await fileClosing(post, get, '2027-01-22');
     const before = payoffTask((await get(file)).body);
@@ -132,7 +132,7 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
     });
     assert.equal(read.notice, '');
     assert.deepEqual(read.recorded, [], 'nothing is recorded until the closer confirms');
-    assert.equal(pageWarning((await get(file)).body), '');
+    assert.deepEqual(warnings((await get(file)).body), []);
 
     const confirmed = await post(`${task}/payoff/confirm`, { amount: '187436.52', goodThrough: '2027-01-15', perDiem: '42.50' });
     assert.deepEqual([confirmed.status, confirmed.location], [303, file]);
@@ -147,20 +147,20 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
     assert.equal(fact(page, 'Payoff'), '$187,436.52 good through Jan 15, 2027, then $42.50 a day');
     const warning = 'This payoff expires 7 days before closing. Those 7 days add $297.50 at $42.50 a day. Ask the lender for a new payoff letter.';
     assert.equal(recorded.warning, warning);
-    assert.equal(pageWarning(page), warning);
+    assert.deepEqual(warnings(page), [warning], 'the file page says it once, on the task');
 
     // A new letter replaces the recorded one: the closer checks it again.
     assert.equal((await post(`${task}/payoff`, { letter: pdf('suncoast') })).status, 303);
     const replaced = (await get(file)).body;
     assert.deepEqual(payoffTask(replaced).fields.amount, { value: '96210.08', source: 'total amount required to pay this loan in full is $96,210.08' });
     assert.deepEqual(payoffTask(replaced).recorded, []);
-    assert.equal(pageWarning(replaced), '');
+    assert.deepEqual(warnings(replaced), []);
     assert.equal(fact(replaced, 'Payoff'), '');
     assert.equal((await post(`${task}/payoff/confirm`, { amount: '96210.08', goodThrough: '2027-01-29', perDiem: '18.94' })).status, 303);
     const good = (await get(file)).body;
     assert.ok(payoffTask(good).recorded.every(value => !value.corrected), 'nothing is marked corrected when the closer changes nothing');
     assert.equal(payoffTask(good).warning, '', 'a payoff good past closing does not warn');
-    assert.equal(pageWarning(good), '');
+    assert.deepEqual(warnings(good), []);
     assert.equal(fact(good, 'Payoff'), '$96,210.08 good through Jan 29, 2027, then $18.94 a day');
 
     // Marking the task done and reopening it keeps the payoff.
@@ -178,7 +178,7 @@ test('unit:read-payoff — the sample button reads the sample letter, a payoff g
     assert.deepEqual(payoffTask((await get(onTheDay.file)).body).fields.amount, { value: '187436.52', source: 'Total Payoff Amount: $187,436.52' }, 'the sample button reads the first sample letter');
     assert.equal((await post(`${onTheDay.task}/payoff/confirm`, { amount: '187436.52', goodThrough: '2027-01-15', perDiem: '41.37' })).status, 303);
     assert.equal(payoffTask((await get(onTheDay.file)).body).warning, '');
-    assert.equal(pageWarning((await get(onTheDay.file)).body), '');
+    assert.deepEqual(warnings((await get(onTheDay.file)).body), []);
 
     const dayAfter = await fileClosing(post, get, '2027-01-16');
     assert.equal((await post(`${dayAfter.task}/payoff`, { letter: pdf('first-federal') })).status, 303);
