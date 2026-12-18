@@ -83,7 +83,7 @@ test('unit:sample-files — npm start lists exactly the ten files with today\'s 
     }
 
     // A file opened after the start goes first, so it shows without opening the rest of the list.
-    const opened = await fetch(`http://127.0.0.1:${port}/files`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ property: '8 Fernbrook Way, Dayton, OH 45419', buyer: 'Ida Renn', seller: 'Paul Oster', price: '250000', closingDate: files[0]!.closingDate }) });
+    const opened = await fetch(`http://127.0.0.1:${port}/files`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ property: '8 Fernbrook Way, Dayton, OH 45419', buyer: 'Ida Renn', seller: 'Paul Oster', price: '250000', closingDate: files[0]!.closingDate, contractAddedAt: new Date().toISOString() }) });
     assert.equal(opened.headers.get('location'), '/files/1011');
     const grown = await get('/');
     assert.ok(grown.includes('<summary>Show all 11 files</summary>'), 'the count follows the list');

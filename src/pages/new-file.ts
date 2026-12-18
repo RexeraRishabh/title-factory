@@ -11,8 +11,8 @@ export const newFilePage = (): string => layout('New file from contract — Clea
 
 const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('');
 
-/** The read contract as an editable form: each value beside the contract text it came from, and one line naming what was not read. */
-export const confirmPage = (contract: Contract): string => {
+/** The read contract as an editable form: each value beside the contract text it came from, and one line naming what was not read. It carries the ISO time the contract was added through to the confirm. */
+export const confirmPage = (contract: Contract, contractAddedAt: string): string => {
   const { contingencies, ...fields } = contract;
   const missing = [
     ...([['property', 'the property address'], ['buyer', 'the buyer'], ['seller', 'the seller'], ['price', 'the price'], ['closingDate', 'the closing date'], ['earnestMoney', 'the earnest money']] as const).filter(([field]) => fields[field].value === null).map(([, words]) => words),
@@ -29,6 +29,7 @@ export const confirmPage = (contract: Contract): string => {
 <h1>Check the contract details</h1>
 ${notice && `<p class="notice">${notice}</p>`}
 <form method="post" action="/files">
+<input type="hidden" name="contractAddedAt" value="${escape(contractAddedAt)}">
 ${field('property', 'Property address', 'required')}
 ${field('buyer', 'Buyer', 'required')}
 ${field('seller', 'Seller', 'required')}

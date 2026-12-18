@@ -21,16 +21,17 @@ http.createServer(async (request, response) => {
   const go = (location: string) => response.writeHead(303, { location }).end();
 
   if (request.method === 'POST' && path === '/files/new') {
+    const contractAddedAt = new Date().toISOString();
     const form = await formOf(request);
     const upload = form.get('contract');
     const bytes = form.has('sample') ? readFileSync(sampleContract) : upload instanceof Blob ? new Uint8Array(await upload.arrayBuffer()) : new Uint8Array();
-    return send(200, confirmPage(await readContract(await pdfText(bytes).catch(() => ''))));
+    return send(200, confirmPage(await readContract(await pdfText(bytes).catch(() => '')), contractAddedAt));
   }
   if (request.method === 'POST' && path === '/files') {
     const form = await formOf(request);
     const text = (name: string) => String(form.get(name) ?? '').trim();
-    const details = { property: text('property'), buyer: text('buyer'), seller: text('seller'), price: Math.round(Number(text('price'))), closingDate: text('closingDate') };
-    if (!details.property || !details.buyer || !details.seller || !(details.price > 0) || !/^\d{4}-\d\d-\d\d$/.test(details.closingDate)) return go('/files/new');
+    const details = { property: text('property'), buyer: text('buyer'), seller: text('seller'), price: Math.round(Number(text('price'))), closingDate: text('closingDate'), contractAddedAt: text('contractAddedAt') };
+    if (!details.property || !details.buyer || !details.seller || !(details.price > 0) || !/^\d{4}-\d\d-\d\d$/.test(details.closingDate) || !(Date.parse(details.contractAddedAt) <= Date.now())) return go('/files/new');
     const deadlines = form.getAll('deadline').map(String);
     return go(`/files/${openFile({
       ...details,
