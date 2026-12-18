@@ -20,6 +20,16 @@ const style = `
   .facts .row { display: flex; gap: 16px; }
   .facts dt { flex: 0 0 96px; font-weight: 400; color: var(--quiet); }
   .facts dd { color: var(--ink); overflow-wrap: anywhere; }
+  .field { padding: 12px 0; border-top: 1px solid var(--line); }
+  .pair { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
+  .pair .source { grid-column: 1 / -1; }
+  label { display: block; font-weight: 600; }
+  input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+  .source { margin: 4px 0 0; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+  .notice { padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
+  button { padding: 10px 16px; font: inherit; font-weight: 600; color: var(--paper); background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+  button.quiet { color: var(--accent); background: var(--paper); }
   .done { color: var(--done); }
   .current { font-weight: 600; }
   .upcoming { color: var(--quiet); }
@@ -27,8 +37,9 @@ const style = `
   .task p { margin: 4px 0; }
   .task em { font-style: normal; font-size: 13px; padding: 1px 8px; border: 1px solid var(--warn); border-radius: 999px; color: var(--warn); white-space: nowrap; }
   .finished strong { font-weight: 400; text-decoration: line-through; }
-  .next { font-weight: 600; }
-  .problem { color: var(--warn); font-weight: 600; }
+  .task .next { border: 0; padding: 0; font-size: inherit; color: var(--accent); }
+  summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
+  .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
   form { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   label { flex: 1 1 100%; }
   input[type=file] { display: block; max-width: 100%; margin-top: 4px; font: inherit; }

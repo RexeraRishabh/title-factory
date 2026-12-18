@@ -16,11 +16,20 @@ export type File = {
   property: string;
   buyer: string;
   seller: string;
-  lender: string;
+  /** Absent until a lender is known: a contract does not always name one. */
+  lender?: string;
   /** Whole dollars. */
   price: number;
   /** YYYY-MM-DD. */
   closingDate: string;
+  /** Whole dollars. */
+  earnestMoney?: number;
+  /** What the contract makes the sale depend on; deadline is YYYY-MM-DD, or null when the contract states none. */
+  contingencies?: { name: string; deadline: string | null }[];
+  /** ISO time the contract was added; only on a file created from a contract. */
+  contractAddedAt?: string;
+  /** ISO time the closer confirmed the contract details and the file was created. */
+  confirmedAt?: string;
   status: StatusId;
 };
 

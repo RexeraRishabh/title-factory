@@ -1,0 +1,207 @@
+{
+  "id": "contract-to-file",
+  "title": "A purchase contract becomes a confirmed file",
+  "description": "From the file list a closer picks 'New file from contract' and uses the sample contract. The confirm form shows the property, buyer, seller, price, closing date, earnest money and each contingency with its deadline, each beside the contract text it was read from. The closer corrects the buyer and one deadline in place and confirms. The new file's page shows the confirmed values and how long the contract took to become a file, the file is Opened, and the file list shows it.",
+  "feature": "New file from contract",
+  "tags": [
+    "files",
+    "contract"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open the file list",
+      "action": "open",
+      "path": "/"
+    },
+    {
+      "kind": "browser",
+      "name": "pick New file from contract",
+      "action": "click",
+      "role": "link",
+      "text": "New file from contract"
+    },
+    {
+      "kind": "browser",
+      "name": "the upload page asks for the contract",
+      "action": "expectText",
+      "role": "heading",
+      "text": "New file from contract"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "the confirm form opens",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Check the contract details"
+    },
+    {
+      "kind": "browser",
+      "name": "the property address sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Property Address: 1536 Linden Avenue, Dayton, OH 45419”"
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Buyer: Nora Castellano”"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Seller: Walter and Irene Boyd”"
+    },
+    {
+      "kind": "browser",
+      "name": "the price sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Purchase Price: $289,500.00”"
+    },
+    {
+      "kind": "browser",
+      "name": "the closing date sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Closing Date: January 22, 2027”"
+    },
+    {
+      "kind": "browser",
+      "name": "the earnest money sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Earnest Money Deposit: $5,000.00”"
+    },
+    {
+      "kind": "browser",
+      "name": "the inspection contingency sits beside its contract text",
+      "action": "expectText",
+      "text": "Inspection Contingency: Buyer may terminate this Agreement by written notice on or before December 11, 2026",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the financing contingency sits beside its contract text",
+      "action": "expectText",
+      "text": "From the contract: “Financing Contingency: Buyer must obtain a written loan commitment on or before December 28, 2026.”"
+    },
+    {
+      "kind": "browser",
+      "name": "the appraisal contingency sits beside its contract text",
+      "action": "expectText",
+      "text": "Appraisal Contingency: The Property must appraise at or above the Purchase Price on or before January 4, 2027.",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "correct the buyer in place",
+      "action": "fill",
+      "label": "Buyer",
+      "value": "Nora Castellano-Reyes"
+    },
+    {
+      "kind": "browser",
+      "name": "correct the financing deadline in place",
+      "action": "fill",
+      "label": "Deadline 2",
+      "value": "2026-12-30"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "the new file's page shows the property",
+      "action": "expectText",
+      "role": "heading",
+      "text": "1536 Linden Avenue, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "the corrected buyer",
+      "action": "expectText",
+      "text": "Nora Castellano-Reyes"
+    },
+    {
+      "kind": "browser",
+      "name": "the seller as read",
+      "action": "expectText",
+      "text": "Walter and Irene Boyd"
+    },
+    {
+      "kind": "browser",
+      "name": "the price as read",
+      "action": "expectText",
+      "text": "$289,500"
+    },
+    {
+      "kind": "browser",
+      "name": "the earnest money as read",
+      "action": "expectText",
+      "text": "$5,000"
+    },
+    {
+      "kind": "browser",
+      "name": "the closing date as read",
+      "action": "expectText",
+      "text": "Jan 22, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "the inspection contingency as read",
+      "action": "expectText",
+      "text": "Inspection — due Dec 11, 2026"
+    },
+    {
+      "kind": "browser",
+      "name": "the corrected financing deadline",
+      "action": "expectText",
+      "text": "Financing — due Dec 30, 2026"
+    },
+    {
+      "kind": "browser",
+      "name": "the appraisal contingency as read",
+      "action": "expectText",
+      "text": "Appraisal — due Jan 4, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "the file is opened",
+      "action": "expectText",
+      "text": "Opened — now"
+    },
+    {
+      "kind": "browser",
+      "name": "the time from contract to confirmed file",
+      "action": "expectText",
+      "text": "Created from contract in 0 min",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "go back to the file list",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "the list shows the new file as opened",
+      "action": "expectText",
+      "text": "Closes Jan 22, 2027 · Opened"
+    }
+  ]
+}

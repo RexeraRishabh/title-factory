@@ -1,7 +1,7 @@
 {
   "id": "commitment-tasks",
   "title": "A title commitment becomes plain-English tasks on the file page",
-  "description": "On a file page a closer adds the sample title commitment and sees one task per Schedule B-I requirement, each with a plain-English title and explanation, an owner, a due date before closing and the original wording. Open tasks come first as what is blocking, with the next step; marking a task done moves it under Done and reopening brings it back.",
+  "description": "On a file page a closer adds the sample title commitment and sees one task per Schedule B-I requirement, each with a plain-English title and explanation, an owner, a due date before closing and the original wording. Open tasks come first as what is blocking, five at a time, with the next step marked; marking a task done moves it under Done and reopening brings it back.",
   "feature": "Commitment tasks",
   "tags": [
     "commitment",
@@ -59,6 +59,12 @@
     },
     {
       "kind": "browser",
+      "name": "show the tasks past the first five",
+      "action": "click",
+      "text": "Show 5 more"
+    },
+    {
+      "kind": "browser",
       "name": "the buyer and the lender own tasks too",
       "action": "expectText",
       "text": "3 days before closing · Lender",
@@ -73,9 +79,9 @@
     },
     {
       "kind": "browser",
-      "name": "the next step is the task due first",
+      "name": "the task due first is marked as the next step",
       "action": "expectText",
-      "text": "Next step: Seller — A court judgment against the seller must be paid off",
+      "text": "Next step: A court judgment against the seller must be paid off",
       "exact": false
     },
     {
@@ -103,7 +109,7 @@
       "kind": "browser",
       "name": "the next step moves on",
       "action": "expectText",
-      "text": "Next step: Title company — The homeowners association must confirm what is owed",
+      "text": "Next step: The homeowners association must confirm what is owed",
       "exact": false
     },
     {
@@ -124,7 +130,7 @@
       "kind": "browser",
       "name": "and it is the next step again",
       "action": "expectText",
-      "text": "Next step: Seller — A court judgment against the seller must be paid off",
+      "text": "Next step: A court judgment against the seller must be paid off",
       "exact": false
     }
   ]

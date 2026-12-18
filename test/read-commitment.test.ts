@@ -20,7 +20,9 @@ const shownTasks = (page: string) => {
     const item = match[1]!;
     const part = (pattern: RegExp) => decode(item.match(pattern)?.[1] ?? '');
     return {
-      title: part(/<strong>(.*?)<\/strong>/),
+      title: part(/<strong>(?:<em class="next">Next step:<\/em> )?(.*?)<\/strong>/),
+      next: item.includes('Next step:'),
+      hidden: page.lastIndexOf('<details>', match.index) > page.lastIndexOf('</details>', match.index),
       review: item.includes('Needs review'),
       due: part(/Due (.*?) ·/),
       daysBefore: Number(part(/· (\d+) days? before closing/)),
@@ -150,7 +152,10 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     const review = tasks.filter(task => task.review);
     assert.equal(review.length, 1);
     assert.match(review[0]!.source, /^Furnish a boundary agreement/);
-    assert.ok(page.includes(`<p class="next">Next step: ${tasks[0]!.owner} — ${tasks[0]!.title.replace(/'/g, '&#39;')}, due ${tasks[0]!.due}.</p>`), 'the next step is the open task due first');
+    assert.deepEqual(tasks.map(task => task.next), [true, ...Array(9).fill(false)], 'only the open task due first is marked as the next step');
+    assert.deepEqual(tasks.map(task => task.hidden), [...Array(5).fill(false), ...Array(5).fill(true)], 'five tasks show and the rest sit behind the count');
+    assert.ok(page.includes('<summary>Show 5 more</summary>'));
+    assert.equal(page.match(/Next step/g)?.length, 1, 'the next step is said once');
 
     const first = tasks[0]!;
     assert.equal(first.button, `Mark done: ${first.title}`);
@@ -160,7 +165,8 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     assert.equal(after[9]!.title, first.title);
     const afterPage = (await get('/files/1002')).body;
     assert.ok(afterPage.includes('<h2>What is blocking (9)</h2>') && afterPage.includes('<h2>Done (1)</h2>'));
-    assert.ok(afterPage.includes(`Next step: ${after[0]!.owner} — ${after[0]!.title.replace(/'/g, '&#39;')}`) && after[0]!.title !== first.title, 'the next step moves on');
+    assert.ok(after[0]!.next && after[0]!.title !== first.title && !after[9]!.next, 'the next step moves on');
+    assert.ok(afterPage.includes('<summary>Show 4 more</summary>'));
     assert.equal(after[9]!.button, `Reopen: ${first.title}`);
     assert.equal((await post(after[9]!.action)).status, 303);
     assert.deepEqual(shownTasks((await get('/files/1002')).body), tasks, 'reopening puts the task back where it was');
@@ -168,7 +174,8 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
     for (const open of tasks) assert.equal((await post(open.action)).status, 303);
     const allDone = (await get('/files/1002')).body;
     assert.ok(allDone.includes('Nothing is blocking. All 10 requirements are done.') && !allDone.includes('Next step:'));
-    assert.ok(shownTasks(allDone).every(task => task.done));
+    assert.ok(shownTasks(allDone).every(task => task.done && !task.next));
+    assert.equal(shownTasks(allDone).filter(task => task.hidden).length, 5, 'a long done list also shows five');
 
     const viaSample = new FormData();
     viaSample.set('commitment', new Blob([]), '');
@@ -188,7 +195,9 @@ test('unit:read-commitment — an uploaded commitment PDF fills the file page wi
 
 test('unit:read-commitment — a document with no Schedule B-I, or a file that is not a PDF, says so in plain English and adds nothing', async () => {
   await withApp(async ({ get, upload }) => {
-    const none = await upload('1002', pdf('no-requirements'));
+    const sent = await upload('1002', pdf('no-requirements'));
+    assert.equal(sent.status, 303, 'the answer is a page a refresh does not re-post');
+    const none = await get(sent.location!);
     assert.equal(none.status, 200);
     assert.ok(none.body.includes('This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.'));
     assert.deepEqual(shownTasks(none.body), []);
@@ -198,14 +207,15 @@ test('unit:read-commitment — a document with no Schedule B-I, or a file that i
     assert.ok(!page.includes('no tasks were added'), 'the message is gone on the next visit');
 
     for (const [what, bytes] of [['a text file', new TextEncoder().encode('This is a letter, not a PDF.')], ['an empty file', new Uint8Array()], ['a cut-off PDF', pdf('maple-street').subarray(0, 300)]] as const) {
-      const bad = await upload('1002', bytes);
+      const bad = await get((await upload('1002', bytes)).location!);
       assert.equal(bad.status, 200, `${what} does not fail the page`);
       assert.ok(bad.body.includes('We could not read this file as a PDF, so no tasks were added. Choose the title commitment PDF.'), `${what}: the page says the file could not be read`);
       assert.deepEqual(shownTasks(bad.body), []);
     }
 
     assert.equal((await upload('1002', pdf('maple-street'))).status, 303);
-    const kept = await upload('1002', pdf('no-requirements'));
+    const kept = await get((await upload('1002', pdf('no-requirements'))).location!);
     assert.equal(shownTasks(kept.body).length, 10, 'a document without requirements leaves the existing tasks alone');
+    assert.ok(kept.body.indexOf('no tasks were added') < kept.body.indexOf('<h2>What is blocking'), 'the message sits above the task list, where the page loads');
   });
 });
