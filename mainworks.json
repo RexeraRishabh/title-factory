@@ -48,6 +48,11 @@
       "traps": []
     },
     {
+      "name": "Clear to close",
+      "url": "/files/1007",
+      "traps": []
+    },
+    {
       "name": "New file from contract",
       "url": "/files/new",
       "traps": []

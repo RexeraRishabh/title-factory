@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { statuses } from './files.ts';
 import { files, openFile, tasks } from './store.ts';
-import { tasksFor } from './tasks.ts';
+import { statusWith, tasksFor } from './tasks.ts';
 import { pdfText } from './read/pdf.ts';
 import { readCommitment } from './read/commitment.ts';
 import { readContract } from './read/contract.ts';
@@ -61,7 +61,7 @@ http.createServer(async (request, response) => {
   }
   if (request.method === 'GET' && path === '/version') return response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ commit }));
 
-  const [, id, action, index, change] = path.match(/^\/files\/([^/]+)(?:\/(commitment|tasks\/(\d+)\/(done|reopen)))?$/) ?? [];
+  const [, id, action, index, change] = path.match(/^\/files\/([^/]+)(?:\/(commitment|status|tasks\/(\d+)\/(done|reopen)))?$/) ?? [];
   const file = files.find(file => encodeURIComponent(file.id) === id);
   if (request.method === 'POST' && file && action) {
     const address = `/files/${id}`;
@@ -76,12 +76,20 @@ http.createServer(async (request, response) => {
       if (statuses.findIndex(status => status.id === file.status) < statuses.findIndex(status => status.id === 'curative')) file.status = 'curative';
       return go(address);
     }
+    if (action === 'status') {
+      const wanted = (await formOf(request)).get('status');
+      const chosen = statuses.find(status => status.id === wanted);
+      if (chosen) file.status = chosen.id;
+      return go(address);
+    }
     const task = tasks.get(file.id)?.[Number(index)];
     if (task) {
       task.done = change === 'done';
       return go(address);
     }
   }
+  // Each load settles every file against its tasks, so the list and the file page agree.
+  for (const each of files) each.status = statusWith(each.status, tasks.get(each.id));
   const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : file && !action ? filePage(file, tasks.get(file.id), problems[searchParams.get('problem') ?? '']) : undefined;
   send(page ? 200 : 404, page ?? notFoundPage());
 }).listen(Number(process.env.PORT) || 3000, '127.0.0.1');
