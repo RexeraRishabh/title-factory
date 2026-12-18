@@ -14,6 +14,8 @@ import { filePage } from './pages/file.ts';
 import { homePage } from './pages/home.ts';
 import { confirmPage, newFilePage } from './pages/new-file.ts';
 import { notFoundPage } from './pages/not-found.ts';
+import { riskPage } from './pages/risk.ts';
+import { rank } from './risk.ts';
 
 const sampleContract = new URL('../data/samples/contract/linden-avenue.pdf', import.meta.url);
 const sampleCommitment = new URL('../data/samples/commitment/maple-street.pdf', import.meta.url);
@@ -140,6 +142,6 @@ http.createServer(async (request, response) => {
   }
   // Each load settles every file against its tasks, so the list and the file page agree.
   for (const each of files) each.status = statusWith(each.status, tasks.get(each.id));
-  const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : file && !action ? filePage(file, tasks.get(file.id), problems[searchParams.get('problem') ?? '']) : undefined;
+  const page = request.method !== 'GET' ? undefined : path === '/' ? homePage(files) : path === '/files/new' ? newFilePage() : path === '/risk' ? riskPage(rank(files, file => tasks.get(file.id), new Date())) : file && !action ? filePage(file, tasks.get(file.id), problems[searchParams.get('problem') ?? '']) : undefined;
   send(page ? 200 : 404, page ?? notFoundPage());
 }).listen(Number(process.env.PORT) || 3000, '127.0.0.1');

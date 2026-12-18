@@ -55,9 +55,9 @@ test('unit:feature-coverage — every feature in the featureMap has a browser e2
 
 test('unit:feature-coverage — a feature with no browser case fails by name', () => {
   const added = copy();
-  edit(join(added, 'mainworks.json'), config => config.featureMap.push({ name: 'Risk radar', url: '/risk', traps: [] }));
-  assert.throws(() => check(added), /feature with no browser e2e case: Risk radar/);
-  assert.ok(coverage(added).lines.includes('Risk radar: NO BROWSER CASE'));
+  edit(join(added, 'mainworks.json'), config => config.featureMap.push({ name: 'Settlement statement', url: '/settlement', traps: [] }));
+  assert.throws(() => check(added), /feature with no browser e2e case: Settlement statement/);
+  assert.ok(coverage(added).lines.includes('Settlement statement: NO BROWSER CASE'));
 
   const httpOnly = copy();
   edit(join(httpOnly, 'e2e/cases/file-list.json'), each => { each.steps = each.steps.filter(step => step.kind !== 'browser'); });
