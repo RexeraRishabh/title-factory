@@ -1,0 +1,69 @@
+{
+  "id": "contingency-deadlines",
+  "title": "A file's page shows how close each contingency deadline is",
+  "description": "An open file's page lists its contingencies with the days left to each deadline: one missed, one due within three days, one further out and one with no deadline. A recorded file's page lists its deadlines soonest first, the one with no deadline last, with no countdown and nothing marked missed.",
+  "feature": "File page",
+  "tags": [
+    "files"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open an open file's page",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "the contingencies are listed",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Contingencies"
+    },
+    {
+      "kind": "browser",
+      "name": "a missed deadline says how long ago",
+      "action": "expectText",
+      "text": "missed 3 days ago"
+    },
+    {
+      "kind": "browser",
+      "name": "a deadline within three days says the days left",
+      "action": "expectText",
+      "text": "2 days left"
+    },
+    {
+      "kind": "browser",
+      "name": "a later deadline says the days left",
+      "action": "expectText",
+      "text": "10 days left"
+    },
+    {
+      "kind": "browser",
+      "name": "a contingency with no deadline says so",
+      "action": "expectText",
+      "text": "HOA documents — no deadline"
+    },
+    {
+      "kind": "browser",
+      "name": "open a recorded file's page",
+      "action": "open",
+      "path": "/files/1010"
+    },
+    {
+      "kind": "browser",
+      "name": "a past deadline on a recorded file shows its date only",
+      "action": "expectText",
+      "text": "Inspection — due Oct 20, 2026"
+    },
+    {
+      "kind": "browser",
+      "name": "the deadlines are soonest first with no deadline last and none marked missed",
+      "action": "expectText",
+      "text": "Inspection — due Oct 20, 2026 Financing — due Nov 3, 2026 Appraisal — due Nov 10, 2026 Title review — no deadline"
+    }
+  ]
+}

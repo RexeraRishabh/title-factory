@@ -7,6 +7,24 @@
     "lender": "Buckeye Home Lending",
     "price": 425000,
     "closesInDays": 27,
+    "contingencies": [
+      {
+        "name": "Financing",
+        "deadline": 10
+      },
+      {
+        "name": "HOA documents",
+        "deadline": null
+      },
+      {
+        "name": "Inspection",
+        "deadline": -3
+      },
+      {
+        "name": "Appraisal",
+        "deadline": 2
+      }
+    ],
     "status": "curative"
   },
   {
@@ -97,6 +115,24 @@
     "lender": "Pine Barrens Savings Bank",
     "price": 199900,
     "closesInDays": -21,
+    "contingencies": [
+      {
+        "name": "Financing",
+        "deadline": "2026-11-03"
+      },
+      {
+        "name": "Title review",
+        "deadline": null
+      },
+      {
+        "name": "Inspection",
+        "deadline": "2026-10-20"
+      },
+      {
+        "name": "Appraisal",
+        "deadline": "2026-11-10"
+      }
+    ],
     "status": "recorded"
   }
 ]

@@ -6,8 +6,8 @@ export const date = (day: string): string => new Date(`${day}T00:00:00Z`).toLoca
 export const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('');
 
 const style = `
-  :root { color-scheme: light dark; --ink: #1c2530; --quiet: #5b6875; --line: #d9dee4; --paper: #fff; --accent: #0b5cad; --done: #1d7a46; --warn: #a8480c; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #e8ecf0; --quiet: #9aa7b4; --line: #333c46; --paper: #14191f; --accent: #7db8f5; --done: #6fcf97; --warn: #f0a868; } }
+  :root { color-scheme: light dark; --ink: #1c2530; --quiet: #5b6875; --line: #d9dee4; --paper: #fff; --accent: #0b5cad; --done: #1d7a46; --warn: #a8480c; --late: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e8ecf0; --quiet: #9aa7b4; --line: #333c46; --paper: #14191f; --accent: #7db8f5; --done: #6fcf97; --warn: #f0a868; --late: #ff8a80; } }
   body { margin: 0; padding: 24px 16px 48px; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
   main { max-width: 640px; margin: 0 auto; }
   h1 { margin: 0 0 16px; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -35,6 +35,9 @@ const style = `
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
   button { padding: 10px 16px; font: inherit; font-weight: 600; color: var(--paper); background: var(--accent); border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
   button.quiet { color: var(--accent); background: var(--paper); }
+  .deadline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+  .left { color: var(--quiet); }
+  .missed { color: var(--late); font-weight: 600; }
   .done { color: var(--done); }
   .current { font-weight: 600; }
   .upcoming { color: var(--quiet); }
