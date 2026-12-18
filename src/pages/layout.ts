@@ -29,7 +29,7 @@ const style = `
   .pair { display: grid; grid-template-columns: 1fr auto; gap: 0 16px; }
   .pair .source { grid-column: 1 / -1; }
   label { display: block; font-weight: 600; }
-  input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+  input, select { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
   .source { margin: 4px 0 0; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
   .notice { padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
@@ -48,6 +48,7 @@ const style = `
   .task form { margin: 8px 0 0; }
   .read { margin: 8px 0 0; }
   .task .problem { margin: 8px 0 0; }
+  .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }
 `;
 
 export const layout = (title: string, body: string): string => `<!doctype html>

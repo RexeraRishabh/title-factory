@@ -1,4 +1,4 @@
-import type { File } from './files.ts';
+import type { File, StatusId } from './files.ts';
 import type { Requirement } from './read/commitment.ts';
 import type { PayoffLetter } from './read/payoff.ts';
 
@@ -24,3 +24,7 @@ export const payoffShortfall = (file: File, payoff: ConfirmedPayoff): { days: nu
 export const tasksFor = (file: File, requirements: Requirement[]): Task[] => requirements
   .map(requirement => ({ ...requirement, done: false, due: new Date(Date.parse(`${file.closingDate}T00:00:00Z`) - requirement.daysBeforeClosing * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) }))
   .sort((a, b) => b.daysBeforeClosing - a.daysBeforeClosing);
+
+/** Where a file stands given its tasks: with none open it is clear to close, with any open it is back in curative. Every other status, and a file with no tasks, stays as set. */
+export const statusWith = (status: StatusId, tasks: Task[] = []): StatusId =>
+  !tasks.length || (status !== 'curative' && status !== 'clear-to-close') ? status : tasks.some(task => !task.done) ? 'curative' : 'clear-to-close';
