@@ -1,0 +1,184 @@
+{
+  "id": "sample-files",
+  "title": "The file list shows ten sample files across all seven statuses",
+  "description": "The home page shows five files and opens the rest under a count. All ten made-up files are listed, each of the seven statuses from Opened to Recorded has at least one file, and the properties, parties, prices and lenders differ from file to file. The exact count of ten is checked on a fresh start by unit:sample-files, because other cases add files to the same served app.",
+  "tags": [
+    "files",
+    "sample-data"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open the file list",
+      "action": "open",
+      "path": "/"
+    },
+    {
+      "kind": "browser",
+      "name": "the list shows five files and a count that opens the rest",
+      "action": "click",
+      "text": "Show all",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "file 1001 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "418 Maple Street, Columbus, OH 43215"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1002 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "77 Harbor View Drive, Unit 3B, Tampa, FL 33602"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1003 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "2250 Juniper Ridge Road, Boise, ID 83702"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1004 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "9 Larkspur Court, Asheville, NC 28801"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1005 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "1632 Sandpiper Lane, Chandler, AZ 85224"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1006 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "305 Wexford Avenue, Unit 12, Minneapolis, MN 55408"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1007 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "5810 Old Quarry Road, Franklin, TN 37064"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1008 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "44 Tidewater Place, Savannah, GA 31401"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1009 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "1277 Aspen Hollow Drive, Fort Collins, CO 80525"
+    },
+    {
+      "kind": "browser",
+      "name": "file 1010 is listed",
+      "action": "expectText",
+      "role": "link",
+      "text": "23 Birchwood Terrace, Portland, ME 04101"
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Opened",
+      "action": "expectText",
+      "text": "· Opened",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Title search",
+      "action": "expectText",
+      "text": "· Title search",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Commitment issued",
+      "action": "expectText",
+      "text": "· Commitment issued",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Clearing issues",
+      "action": "expectText",
+      "text": "· Clearing issues",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Clear to close",
+      "action": "expectText",
+      "text": "· Clear to close",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Closed",
+      "action": "expectText",
+      "text": "· Closed",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a file is at Recorded",
+      "action": "expectText",
+      "text": "· Recorded",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "open a sample file",
+      "action": "click",
+      "role": "link",
+      "text": "5810 Old Quarry Road, Franklin, TN 37064"
+    },
+    {
+      "kind": "browser",
+      "name": "it shows the buyer",
+      "action": "expectText",
+      "text": "Samuel and Ife Adeyemi"
+    },
+    {
+      "kind": "browser",
+      "name": "it shows the seller",
+      "action": "expectText",
+      "text": "Quarry Ridge Builders LLC"
+    },
+    {
+      "kind": "browser",
+      "name": "it shows the lender",
+      "action": "expectText",
+      "text": "Sandhill Mortgage Group"
+    },
+    {
+      "kind": "browser",
+      "name": "it shows the price",
+      "action": "expectText",
+      "text": "$915,000"
+    },
+    {
+      "kind": "http",
+      "name": "the tenth file opens",
+      "method": "GET",
+      "path": "/files/1010",
+      "status": 200
+    }
+  ]
+}

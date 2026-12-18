@@ -51,19 +51,19 @@
       "kind": "browser",
       "name": "open a recorded file's page",
       "action": "open",
-      "path": "/files/1004"
+      "path": "/files/1010"
     },
     {
       "kind": "browser",
       "name": "a past deadline on a recorded file shows its date only",
       "action": "expectText",
-      "text": "Inspection — due Nov 12, 2026"
+      "text": "Inspection — due Oct 20, 2026"
     },
     {
       "kind": "browser",
       "name": "the deadlines are soonest first with no deadline last and none marked missed",
       "action": "expectText",
-      "text": "Inspection — due Nov 12, 2026 Financing — due Nov 24, 2026 Appraisal — due Nov 30, 2026 Title review — no deadline"
+      "text": "Inspection — due Oct 20, 2026 Financing — due Nov 3, 2026 Appraisal — due Nov 10, 2026 Title review — no deadline"
     }
   ]
 }

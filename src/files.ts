@@ -41,8 +41,8 @@ export const stepStates = (id: StatusId): { label: string; state: 'done' | 'curr
   return statuses.map((status, index) => ({ label: status.label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' }));
 };
 
-/** Today as YYYY-MM-DD on the server's clock. */
-export const today = (): string => new Date().toLocaleDateString('en-CA');
+/** Today as YYYY-MM-DD, the same UTC day the sample dates are counted from. */
+export const today = (): string => new Date().toISOString().slice(0, 10);
 
 /** How close a deadline is, in the words the file page shows, and whether it has passed. */
 export const daysLeft = (deadline: string | null, today: string): { words: string; missed: boolean } => {

@@ -16,6 +16,8 @@ const style = `
   dt { font-weight: 600; }
   dd { margin: 0; color: var(--quiet); }
   .files a { font-weight: 600; overflow-wrap: anywhere; }
+  details { border-top: 1px solid var(--line); }
+  summary { padding: 12px 0; color: var(--accent); cursor: pointer; }
   .files span { display: block; color: var(--quiet); }
   .facts .row { display: flex; gap: 16px; }
   .facts dt { flex: 0 0 96px; font-weight: 400; color: var(--quiet); }

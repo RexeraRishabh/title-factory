@@ -108,7 +108,7 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
 
     const listBefore = (await get('/')).body;
     assert.ok(!listBefore.includes('Harbor Court'), 'reading a contract creates no file');
-    assert.equal(listBefore.match(/href="\/files\/\d+"/g)?.length, 4);
+    assert.equal(listBefore.match(/href="\/files\/\d+"/g)?.length, 10);
 
     const corrected = new URLSearchParams(inputs(other.body).map(([name, value]) => [name, name === 'buyer' ? 'Samuel Okafor & Grace Okafor-Bell' : name === 'price' ? '449500' : value]));
     await new Promise(resolve => setTimeout(resolve, 2100));
@@ -128,7 +128,7 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
     assert.ok(!(await get('/files/1001')).body.includes('Created from contract'), 'a file not created from a contract shows no such time');
 
     const listAfter = (await get('/')).body;
-    assert.equal(listAfter.match(/href="\/files\/\d+"/g)?.length, 5);
+    assert.equal(listAfter.match(/href="\/files\/\d+"/g)?.length, 11);
     assert.match(listAfter, new RegExp(`href="${location}">902 Harbor Court, Unit 12, Sarasota, FL 34236</a><span>Closes Feb 12, 2027 · Opened</span>`));
 
     const incomplete = new URLSearchParams(corrected);
@@ -136,13 +136,13 @@ test('unit:read-contract — an uploaded contract PDF fills the same confirm for
     const refused = await post('/files', incomplete);
     assert.equal(refused.status, 303);
     assert.equal(refused.headers.get('location'), '/files/new', 'a confirm without a closing date goes back to the start');
-    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 5, 'and creates nothing');
+    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 11, 'and creates nothing');
 
     const unstampedConfirm = new URLSearchParams(corrected);
     unstampedConfirm.delete('contractAddedAt');
     const unstampedRefused = await post('/files', unstampedConfirm);
     assert.equal(unstampedRefused.headers.get('location'), '/files/new', 'a confirm without the time the contract was added goes back to the start');
-    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 5, 'and creates nothing');
+    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 11, 'and creates nothing');
   });
 });
 
@@ -167,6 +167,6 @@ test('unit:read-contract — an unreadable file or a missing field leaves the fo
 
     const complete = await upload(readFileSync(sample('linden-avenue.pdf')), 'contract.pdf');
     assert.ok(!complete.body.includes('We could not'), 'a fully read contract reports nothing missing');
-    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 4, 'no upload created a file');
+    assert.equal((await get('/')).body.match(/href="\/files\/\d+"/g)?.length, 10, 'no upload created a file');
   });
 });

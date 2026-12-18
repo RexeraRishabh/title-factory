@@ -35,10 +35,10 @@ test('unit:contingency-deadlines — npm start lists a file\'s contingencies soo
       `Financing — due ${day(10)} <span class="left">10 days left`,
       'HOA documents — no deadline',
     ]);
-    assert.deepEqual(await rows('/files/1004'), [
-      'Inspection — due Nov 12, 2026',
-      'Financing — due Nov 24, 2026',
-      'Appraisal — due Nov 30, 2026',
+    assert.deepEqual(await rows('/files/1010'), [
+      'Inspection — due Oct 20, 2026',
+      'Financing — due Nov 3, 2026',
+      'Appraisal — due Nov 10, 2026',
       'Title review — no deadline',
     ], 'a recorded file shows the deadlines only');
   } finally {
