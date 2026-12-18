@@ -1,0 +1,13 @@
+{
+  "property": "1536 Linden Avenue, Dayton, OH 45419",
+  "buyer": "Nora Castellano",
+  "seller": "Walter and Irene Boyd",
+  "price": 289500,
+  "closingDate": "2027-01-22",
+  "earnestMoney": 5000,
+  "contingencies": [
+    { "name": "Inspection", "deadline": "2026-12-11" },
+    { "name": "Financing", "deadline": "2026-12-28" },
+    { "name": "Appraisal", "deadline": "2027-01-04" }
+  ]
+}
