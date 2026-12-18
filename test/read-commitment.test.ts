@@ -29,7 +29,7 @@ const shownTasks = (page: string) => {
       owner: part(/before closing · (.*?)</),
       explanation: part(/<p>(.*?)<\/p>/),
       source: part(/<q>(.*?)<\/q>/),
-      action: part(/<form method="post" action="(.*?)">/),
+      action: part(/<form method="post" action="([^"]*\/(?:done|reopen))">/),
       button: part(/<button class="quiet" aria-label="(.*?)">/),
       done: doneAt >= 0 && match.index > doneAt,
     };
