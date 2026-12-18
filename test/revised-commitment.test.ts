@@ -110,7 +110,7 @@ test('unit:revised-commitment — uploading a revised commitment on the file pag
     assert.ok(page.includes(`Dropped: ${nameTitle}`));
     assert.ok(page.includes('<h2>8 things still block closing</h2>') && page.includes('<h2>Done (2)</h2>'), 'done tasks stay done; the new one replaces the dropped one');
     assert.ok(page.includes(`Reopen: ${payoffTitle}`) && page.includes(`Reopen: ${judgmentTitle}`));
-    assert.ok(page.includes('Payoff amount: $187,436.52') || page.includes('Total Payoff Amount: $187,436.52'), 'the payoff letter read on the task is still there');
+    assert.ok(page.includes('Total Payoff Amount: $187,436.52'), 'the payoff letter read on the task is still there');
     assert.ok(page.includes(`Mark done: ${lienTitle}`));
     assert.ok(!page.includes(`Mark done: ${nameTitle}`) && !page.includes(`Reopen: ${nameTitle}`), 'the dropped task is no longer a task');
     assert.equal(page.match(/The revised commitment keeps/g)?.length, 1, 'the summary is said once');

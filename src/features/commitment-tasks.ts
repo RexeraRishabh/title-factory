@@ -2,12 +2,26 @@ import { statuses } from '../files.ts';
 import { type Feature, type FilePage, formOf, redirect, uploaded } from '../feature.ts';
 import { pdfText } from '../read/pdf.ts';
 import { readCommitment } from '../read/commitment.ts';
-import { fileAt, tasks } from '../store.ts';
-import { owners, payoffShortfall, type Task, tasksFor } from '../tasks.ts';
+import { fileAt, revisions, tasks } from '../store.ts';
+import { owners, payoffShortfall, reviseTasks, type Task } from '../tasks.ts';
 import { date, escape } from '../pages/layout.ts';
 import { features } from './index.ts';
 
 const sampleCommitment = new URL('../../data/samples/commitment/maple-street.pdf', import.meta.url);
+const revisedSample = new URL('../../data/samples/commitment/maple-street-revised.pdf', import.meta.url);
+
+/** What the last revised commitment changed, said once until dismissed. */
+const revisionSummary = ({ file, address }: FilePage): string => {
+  const revision = revisions.get(file.id);
+  if (!revision) return '';
+  const { kept, added, dropped } = revision;
+  const line = (lead: string, titles: string[]) => titles.map(title => `\n<p>${lead}: ${escape(title)}</p>`).join('');
+  return `<div class="notice revision">
+<p><strong>The revised commitment keeps ${kept} ${kept === 1 ? 'requirement' : 'requirements'}, adds ${added.length} and drops ${dropped.length}.</strong></p>${line('Added', added)}${line('Dropped', dropped)}
+<form method="post" action="${address}/revision/dismiss"><button class="quiet">Dismiss</button></form>
+</div>
+`;
+};
 
 /** The tasks still blocking closing, then those done, each with its owner, due date, source and every feature's part. */
 const taskList = (page: FilePage): string => {
@@ -52,12 +66,25 @@ export const commitmentTasks: Feature = {
         const file = fileAt(match[1]!);
         if (!file) return;
         const address = `/files/${match[1]}`;
-        const text = await pdfText(await uploaded(await formOf(request), 'commitment', sampleCommitment)).catch(() => null);
+        const form = await formOf(request);
+        const text = await pdfText(await uploaded(form, 'commitment', form.get('sample') === 'revised' ? revisedSample : sampleCommitment)).catch(() => null);
         const requirements = text === null ? null : readCommitment(text);
         if (!requirements) return redirect(response, `${address}?problem=${text === null ? 'unreadable' : 'no-requirements'}`);
-        tasks.set(file.id, tasksFor(file, requirements));
+        const before = tasks.get(file.id) ?? [];
+        const revised = reviseTasks(file, before, requirements);
+        tasks.set(file.id, revised.tasks);
+        if (before.length) revisions.set(file.id, { kept: revised.kept, added: revised.added.map(task => task.title), dropped: revised.dropped.map(task => task.title) });
+        else revisions.delete(file.id);
         if (statuses.findIndex(status => status.id === file.status) < statuses.findIndex(status => status.id === 'curative')) file.status = 'curative';
         redirect(response, address);
+      },
+    },
+    {
+      method: 'POST', pattern: /^\/files\/([^/]+)\/revision\/dismiss$/, example: '/files/1001/revision/dismiss', handle: (request, response, match) => {
+        const file = fileAt(match[1]!);
+        if (!file) return;
+        revisions.delete(file.id);
+        redirect(response, `/files/${match[1]}`);
       },
     },
     {
@@ -75,11 +102,11 @@ export const commitmentTasks: Feature = {
     'no-requirements': 'This document has no Schedule B-I requirements, so no tasks were added. Choose the title commitment.',
   },
   /** The task list, then the commitment upload that makes it. */
-  fileSection: page => `${taskList(page)}<h2>Add title commitment</h2>
-<p>${page.tasks.length ? 'Adding another commitment replaces the tasks above.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
+  fileSection: page => `${revisionSummary(page)}${taskList(page)}<h2>Add title commitment</h2>
+<p>${page.tasks.length ? 'A revised commitment keeps the tasks it still lists, done or not, and adds its new requirements.' : 'Each Schedule B-I requirement becomes a task with an owner and a due date.'}</p>
 <form method="post" action="${page.address}/commitment" enctype="multipart/form-data">
 <div class="field"><label for="commitment">Commitment PDF</label><input id="commitment" type="file" name="commitment" accept="application/pdf" required></div>
-<p class="actions"><button>Add title commitment</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample commitment</button></p>
+<p class="actions"><button>Add title commitment</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample commitment</button>${page.tasks.length ? '<button name="sample" value="revised" formnovalidate class="quiet">Use the revised sample commitment</button>' : ''}</p>
 </form>
 `,
   styles: `
@@ -90,5 +117,7 @@ export const commitmentTasks: Feature = {
   .task .next { border: 0; padding: 0; font-size: inherit; color: var(--accent); }
   .task form { margin: 8px 0 0; }
   .task .problem { margin: 8px 0 0; }
+  .revision p { margin: 4px 0; overflow-wrap: anywhere; }
+  .revision form { margin: 8px 0 0; }
   .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }`,
 };

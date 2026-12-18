@@ -32,6 +32,9 @@ export const loadTasks = (files: File[]): Map<string, Task[]> => {
 /** Each file's tasks by file id, in the order the file page lists them; a file without a commitment has none. */
 export const tasks = loadTasks(files);
 
+/** What the last revised commitment changed on a file, by file id, until the closer dismisses it: how many requirements it kept and the titles it added and dropped. */
+export const revisions = new Map<string, { kept: number; added: string[]; dropped: string[] }>();
+
 /** The file a page's address names, if any. */
 export const fileAt = (id: string): File | undefined => files.find(file => encodeURIComponent(file.id) === id);
 
