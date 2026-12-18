@@ -1,7 +1,7 @@
 {
   "id": "settlement-draft",
   "title": "The settlement statement draft sums confirmed payoffs, HOA charges, tax proration and fees, each naming its source",
-  "description": "A closer opens a file from the sample contract (closing Jan 22, 2027) and adds the sample commitment. The settlement statement draft shows the payoff and HOA lines as waiting on the payoff letter and the HOA estoppel, with totals marked incomplete. The closer confirms the sample payoff letter and estoppel on their tasks. The draft then shows buyer and seller columns: the payoff with 7 days of per diem, the HOA dues prorated by day, the special assessment and transfer fee, the property tax prorated by day and the sample fees, each line naming its document and text, and the cash due from the buyer and net proceeds to the seller to the cent.",
+  "description": "A closer opens a file from the sample contract (closing Jan 22, 2027) and first opens the draft, which says its totals are incomplete and wait on the title commitment, then adds the sample commitment. The settlement statement draft shows the payoff and HOA lines as waiting on the payoff letter and the HOA estoppel, with totals marked incomplete. The closer confirms the sample payoff letter and estoppel on their tasks. The draft then shows buyer and seller columns: the payoff with 7 days of per diem, the HOA dues prorated by day, the special assessment and transfer fee, the property tax prorated by day and the sample fees, each line naming its document and text, and the cash due from the buyer and net proceeds to the seller to the cent.",
   "feature": "Settlement draft",
   "tags": [
     "settlement",
@@ -31,6 +31,32 @@
       "action": "click",
       "role": "button",
       "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "open the draft before any commitment is read",
+      "action": "click",
+      "role": "link",
+      "text": "Open the settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "with no commitment read the totals wait on it",
+      "action": "expectText",
+      "text": "Totals are incomplete. Waiting on the title commitment."
+    },
+    {
+      "kind": "browser",
+      "name": "the totals are marked incomplete before the commitment",
+      "action": "expectText",
+      "text": "Incomplete"
+    },
+    {
+      "kind": "browser",
+      "name": "back to the file to add the commitment",
+      "action": "click",
+      "role": "link",
+      "text": "Back to the file"
     },
     {
       "kind": "browser",

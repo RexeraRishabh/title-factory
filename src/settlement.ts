@@ -34,7 +34,8 @@ const quote = (source: string, corrected: boolean, shown: string) => !source ? `
 /**
  * The settlement statement draft for a file: every line from a value a person confirmed on its tasks, plus the
  * sample tax and fees; the cash due from the buyer and net proceeds to the seller to the cent; and the documents
- * still waited on, which leave the totals incomplete.
+ * still waited on, which leave the totals incomplete. Until the commitment is read (no tasks) nobody knows what
+ * payoffs or HOA charges there are, so the totals wait on it.
  */
 export const draft = (file: File, tasks: Task[]): { lines: Line[]; buyer: number; seller: number; waiting: string[] } => {
   const contract = (label: string, amount: number) => ({ label, document: 'File details', snippet: `${label}: $${amount.toLocaleString('en-US')}` });
@@ -73,5 +74,5 @@ export const draft = (file: File, tasks: Task[]): { lines: Line[]; buyer: number
   for (const fee of sample.fees) lines.push({ label: fee.label, buyer: fee.buyer ?? null, seller: fee.seller === undefined ? null : -fee.seller, document: sample.document, snippet: `“${fee.snippet}”` });
 
   const total = (side: 'buyer' | 'seller') => lines.reduce((sum, line) => sum + cents(line[side] ?? 0), 0) / 100;
-  return { lines, buyer: total('buyer'), seller: total('seller'), waiting: lines.flatMap(line => line.waiting ?? []) };
+  return { lines, buyer: total('buyer'), seller: total('seller'), waiting: tasks.length ? lines.flatMap(line => line.waiting ?? []) : ['the title commitment'] };
 };
