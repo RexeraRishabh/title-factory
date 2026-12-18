@@ -2,6 +2,9 @@ export const escape = (text: string): string => text.replace(/[&<>"']/g, charact
 
 export const date = (day: string): string => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 
+/** 'a', 'a and b' or 'a, b and c'. */
+export const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('');
+
 const style = `
   :root { color-scheme: light dark; --ink: #1c2530; --quiet: #5b6875; --line: #d9dee4; --paper: #fff; --accent: #0b5cad; --done: #1d7a46; --warn: #a8480c; }
   @media (prefers-color-scheme: dark) { :root { --ink: #e8ecf0; --quiet: #9aa7b4; --line: #333c46; --paper: #14191f; --accent: #7db8f5; --done: #6fcf97; --warn: #f0a868; } }
@@ -43,6 +46,10 @@ const style = `
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
   .task form { margin: 8px 0 0; }
+  .estoppel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .read { margin: 8px 0 0; }
+  .task .problem { margin: 8px 0 0; }
   .clear { margin: 24px 0 0; border-left-color: var(--done); font-weight: 600; }
 `;
 

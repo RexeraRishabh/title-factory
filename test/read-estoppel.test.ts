@@ -12,7 +12,7 @@ const expected = (name: string) => JSON.parse(readFileSync(sample(`${name}.expec
 const decode = (text: string) => text.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
 
 /** Each estoppel record on a file page, in page order: its name, form fields or confirmed lines, and what it quotes. */
-const records = (page: string) => [...page.matchAll(/<div class="estoppel">([\s\S]*?)<\/div><!-- estoppel -->/g)].map(match => {
+const records = (page: string) => [...page.matchAll(/<section class="estoppel">([\s\S]*?)<\/section>/g)].map(match => {
   const part = decode(match[1]!);
   const input = (name: string) => part.match(new RegExp(`<input[^>]* name="${name}"[^>]* value="([^"]*)"`))?.[1];
   return {
