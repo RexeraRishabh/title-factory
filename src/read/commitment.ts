@@ -1,4 +1,4 @@
-import { lienOf } from '../liens.ts';
+import { knownLien } from '../liens.ts';
 import type { Owner } from '../tasks.ts';
 
 /** One Schedule B-I requirement in plain English. `source` is the commitment's own wording. */
@@ -51,11 +51,11 @@ const needsReview = { kind: 'needs-review', owner: 'title', daysBeforeClosing: 7
   title: 'A requirement we could not put in plain English',
   explanation: 'We did not recognise this requirement. Read the original wording and decide who handles it.' } as const;
 
-/** One requirement's wording in plain English; wording no rule recognises becomes needs-review. A lien or judgment of a kind the lien lookup knows is explained as that kind. */
+/** One requirement's wording in plain English; wording no rule recognises becomes needs-review. A lien or judgment of a kind the lien lookup knows takes that kind's title and explanation. */
 export const requirementFor = (source: string): Requirement => {
   const { when, ...rule } = rules.find(rule => rule.when.every(pattern => pattern.test(source))) ?? { ...needsReview, when: [] };
-  const lien = rule.kind === 'judgment' || rule.kind === 'lien' ? lienOf(source).kind : undefined;
-  return { ...rule, ...(lien && { explanation: lien.explanation }), source };
+  const lien = knownLien({ kind: rule.kind, source });
+  return { ...rule, ...(lien && { title: lien.title, explanation: lien.explanation }), source };
 };
 
 const schedule = (part: string) => new RegExp(`schedule\\s+b\\s*[-,–—]?\\s*(?:part|section)?\\s*(?:${part})\\b`, 'i');

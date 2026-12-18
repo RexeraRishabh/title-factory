@@ -19,16 +19,18 @@ const sampleRequirements = async () => [
 
 test('unit:liens — the sample commitments list four kinds of lien or judgment, each with its own explanation and clearing step', async () => {
   const liens = (await sampleRequirements()).filter(requirement => requirement.kind === 'judgment' || requirement.kind === 'lien');
-  const byKind = new Map<string, { explanation: string; step: string }>();
+  const byKind = new Map<string, { title: string; explanation: string; step: string }>();
   for (const requirement of liens) {
     const lien = lienOf(requirement.source);
     assert.ok(lien.creditor && lien.amount && lien.reference, `creditor, amount and recording reference are read from ${JSON.stringify(requirement.source)}`);
     if (!lien.kind) continue;
     assert.equal(requirement.explanation, lien.kind.explanation, `the task explains what a ${lien.kind.name} is`);
-    byKind.set(lien.kind.name, { explanation: lien.kind.explanation, step: lien.kind.step });
+    assert.equal(requirement.title, lien.kind.title, `the task is titled as a ${lien.kind.name}`);
+    byKind.set(lien.kind.name, { title: lien.kind.title, explanation: lien.kind.explanation, step: lien.kind.step });
   }
   for (const kind of ['money judgment', "mechanic's lien", 'HOA assessment lien', 'tax lien']) assert.ok(byKind.has(kind), `the samples list a ${kind}`);
   const kinds = [...byKind.values()];
+  assert.equal(new Set(kinds.map(kind => kind.title)).size, kinds.length, 'each kind has its own title');
   assert.equal(new Set(kinds.map(kind => kind.explanation)).size, kinds.length, 'each kind has its own explanation');
   assert.equal(new Set(kinds.map(kind => kind.step)).size, kinds.length, 'each kind has its own clearing step');
 
@@ -60,8 +62,11 @@ test('unit:liens — on the file page each lien shows its creditor, amount, refe
       if (lien.kind) {
         assert.ok(item.includes(`<p>${lien.kind.explanation}</p>`) && item.includes(`To clear it: ${lien.kind.step}`), `a ${lien.kind.name} explains itself and the step to clear it`);
         assert.ok(!item.includes('Needs review'));
+        assert.ok(item.includes(`${lien.kind.title}</strong>`), `a ${lien.kind.name} is titled by its kind`);
+        assert.ok(item.includes(`<details class="source"><summary>From the commitment</summary><q>${source}</q></details>`), 'its wording waits behind a summary, so no fact shows twice');
       } else {
         assert.ok(item.includes('Needs review') && !item.includes('To clear it:'), 'a kind not in the lookup is marked Needs review, with no made-up step');
+        assert.ok(item.includes(`<span>From the commitment: <q>${source}</q></span>`), 'and its original wording stays in view');
       }
     }
     assert.ok(liens.some(source => !lienOf(source).kind), 'one lien on the file is of a kind not in the lookup');
