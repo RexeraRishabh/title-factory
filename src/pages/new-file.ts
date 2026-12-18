@@ -1,5 +1,5 @@
 import type { Contract, Read } from '../read/contract.ts';
-import { escape, layout } from './layout.ts';
+import { escape, layout, list } from './layout.ts';
 
 export const newFilePage = (): string => layout('New file from contract — Clear to Close', `<p><a href="/">All files</a></p>
 <h1>New file from contract</h1>
@@ -8,8 +8,6 @@ export const newFilePage = (): string => layout('New file from contract — Clea
 <div class="field"><label for="contract">Contract PDF</label><input id="contract" type="file" name="contract" accept="application/pdf" required></div>
 <p class="actions"><button>Read contract</button><button name="sample" value="1" formnovalidate class="quiet">Use the sample contract</button></p>
 </form>`);
-
-const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join('');
 
 /** The read contract as an editable form: each value beside the contract text it came from, and one line naming what was not read. It carries the ISO time the contract was added through to the confirm. */
 export const confirmPage = (contract: Contract, contractAddedAt: string): string => {
