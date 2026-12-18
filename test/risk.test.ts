@@ -32,14 +32,25 @@ test('unit:risk — a file with an open requirement is flagged while at least 5 
 test('unit:risk — a file with no open requirements is on track, however close the closing', () => {
   for (const days of [1, 5, 30]) {
     const at = file('2003', days);
-    assert.equal(riskOf(at, [], today).label, 'on track', `no requirements, ${days} days out`);
+    const none = riskOf(at, [], today);
+    assert.equal(none.label, 'on track', `a commitment with no requirements, ${days} days out`);
+    assert.equal(none.reason, `No requirements to clear, closing in ${days} ${days === 1 ? 'day' : 'days'}`);
     const cleared = riskOf(at, tasksOf(at, [hoa, payoff], [hoa, payoff]), today);
     assert.equal(cleared.label, 'on track', `every requirement done, ${days} days out`);
-    assert.equal(cleared.reason, undefined);
+    assert.equal(cleared.reason, `All 2 requirements done, closing in ${days} ${days === 1 ? 'day' : 'days'}`);
     assert.equal(cleared.action, undefined);
   }
   const at = file('2004', 6);
   assert.equal(riskOf(at, tasksOf(at, [hoa, payoff], [hoa]), today).reason, 'Mortgage payoff letter still outstanding, closing in 6 days', 'a done requirement is not blocking');
+});
+
+test('unit:risk — a file whose commitment is not read yet claims nothing is clear: it is watched, and at risk near closing', () => {
+  for (const [days, label] of [[5, 'at risk'], [14, 'at risk'], [15, 'watch'], [38, 'watch']] as const) {
+    const unread = riskOf(file('2005', days), undefined, today);
+    assert.equal(unread.label, label, `no commitment read, ${days} days out`);
+    assert.equal(unread.reason, `Commitment not read yet, closing in ${days} days`);
+    assert.equal(unread.action, 'Add the title commitment');
+  }
 });
 
 test('unit:risk — files rank most at risk first, closed files drop out, and equal scores keep their order', () => {
@@ -53,7 +64,7 @@ test('unit:risk — files rank most at risk first, closed files drop out, and eq
   assert.deepEqual(swapped.map(risk => risk.file.id), ['d', 'b'], 'equal scores keep the order they came in');
 });
 
-test('unit:risk — the sample files give three at-risk files with different reasons and on-track files', () => {
+test('unit:risk — the sample files give three at-risk files with different reasons and two files that are truly on track', () => {
   const files = loadFiles(today);
   const tasks = loadTasks(files);
   const ranked = rank(files, on => tasks.get(on.id), today);
@@ -62,10 +73,11 @@ test('unit:risk — the sample files give three at-risk files with different rea
     ['1007', 'at risk', 'Judgment payoff and 1 more still outstanding, closing in 11 days'],
     ['1008', 'at risk', 'Mortgage payoff letter still outstanding, closing in 13 days'],
     ['1001', 'watch', 'Property tax payment still outstanding, closing in 27 days'],
-    ['1003', 'on track', null],
-    ['1002', 'on track', null],
-    ['1005', 'on track', null],
-    ['1004', 'on track', null],
+    ['1005', 'watch', 'Commitment not read yet, closing in 34 days'],
+    ['1004', 'watch', 'Commitment not read yet, closing in 38 days'],
+    ['1003', 'on track', 'All 3 requirements done, closing in 6 days'],
+    ['1002', 'on track', 'All 3 requirements done, closing in 31 days'],
   ]);
-  assert.ok(ranked.every(risk => risk.label === 'on track' || risk.action), 'every flagged file has a next action');
+  assert.ok(ranked.every(risk => (risk.label === 'on track') === !risk.action), 'every flagged file, and only those, has a next action');
+  for (const id of ['1002', '1003']) assert.ok(tasks.get(id)!.length && tasks.get(id)!.every(task => task.done), `on-track file ${id} has a commitment read and every requirement done`);
 });

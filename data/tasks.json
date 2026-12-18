@@ -3,6 +3,16 @@
     { "source": "Payment in full and release of the Mortgage from Harold Pruitt and June Pruitt to First Federal Savings Bank of Ohio.", "done": true },
     { "source": "Payment of real estate taxes due and payable for the first half of 2026.", "done": false }
   ],
+  "1002": [
+    { "source": "Payment in full and release of the Mortgage from Bayside Holdings LLC to Gulf Coast Credit Union.", "done": true },
+    { "source": "Obtain an estoppel letter from the Harbor View Condominium Association showing all assessments paid through closing.", "done": true },
+    { "source": "Furnish a certified copy of the operating agreement of Bayside Holdings LLC and a resolution authorizing the sale.", "done": true }
+  ],
+  "1003": [
+    { "source": "Payment of real estate taxes due and payable for the first half of 2026.", "done": true },
+    { "source": "Owner's affidavit as to possession and no unpaid work, signed by the seller.", "done": true },
+    { "source": "Warranty deed from Thomas Keller to Priya Raman.", "done": true }
+  ],
   "1006": [
     { "source": "Satisfaction of the Mortgage from Renee Castellano to Lakeshore Federal Bank.", "done": true },
     { "source": "Obtain an estoppel letter from the Wexford Lofts Condominium Association showing all assessments paid through closing.", "done": false }

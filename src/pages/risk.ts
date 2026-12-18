@@ -1,11 +1,9 @@
 import { labels, type Risk } from '../risk.ts';
 import { escape, layout } from './layout.ts';
 
-const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
-
 const rows = (ranked: Risk[]): string => `<ul class="files risks">
 ${ranked.map(risk => `<li><a href="/files/${encodeURIComponent(risk.file.id)}">${escape(risk.file.property)}</a> <em class="${risk.label.replace(' ', '-')}">${risk.label}</em>
-<span>${risk.reason ?? `Nothing outstanding, closing in ${days(risk.days)}`}</span>${risk.action ? `
+<span>${risk.reason}</span>${risk.action ? `
 <span>Next: ${risk.action}</span>` : ''}</li>`).join('\n')}
 </ul>`;
 

@@ -4,7 +4,7 @@ import type { Task } from './tasks.ts';
 export const labels = ['at risk', 'watch', 'on track'] as const;
 export type Label = (typeof labels)[number];
 
-/** A file with open requirements closing within this many days is at risk; further out it is watched. */
+/** A file with open requirements, or no commitment read, closing within this many days is at risk; further out it is watched. */
 const atRiskWithin = 14;
 
 /** What each kind of requirement is called while it is outstanding, and the one thing to do about it. */
@@ -24,20 +24,19 @@ const blockers: Record<string, [string, string]> = {
 };
 const unknown: [string, string] = ['A requirement to review', 'Read the requirement and decide who handles it'];
 
-export type Risk = { file: File; label: Label; days: number; open: number; reason?: string; action?: string };
+export type Risk = { file: File; label: Label; days: number; open: number; reason: string; action?: string };
 
-/** How at risk one file is on the given day, from its days to closing and its open requirements. */
-export const riskOf = (file: File, tasks: Task[] = [], today: Date): Risk => {
+/** How at risk one file is on the given day, from its days to closing and its open requirements. A file whose commitment is not read yet (no tasks) counts as open: nothing is known to be clear. */
+export const riskOf = (file: File, tasks: Task[] | undefined, today: Date): Risk => {
   const days = Math.round((Date.parse(file.closingDate) - Date.parse(today.toISOString().slice(0, 10))) / 864e5);
+  const closing = `closing in ${days} ${days === 1 ? 'day' : 'days'}`;
+  const label = days <= atRiskWithin ? 'at risk' : 'watch';
+  if (!tasks) return { file, label, days, open: 1, reason: `Commitment not read yet, ${closing}`, action: 'Add the title commitment' };
   const open = tasks.filter(task => !task.done);
   const first = open[0];
-  if (!first) return { file, label: 'on track', days, open: 0 };
+  if (!first) return { file, label: 'on track', days, open: 0, reason: tasks.length ? `All ${tasks.length} ${tasks.length === 1 ? 'requirement' : 'requirements'} done, ${closing}` : `No requirements to clear, ${closing}` };
   const [blocker, action] = blockers[first.kind] ?? unknown;
-  return {
-    file, days, open: open.length, action,
-    label: days <= atRiskWithin ? 'at risk' : 'watch',
-    reason: `${blocker}${open.length > 1 ? ` and ${open.length - 1} more` : ''} still outstanding, closing in ${days} ${days === 1 ? 'day' : 'days'}`,
-  };
+  return { file, label, days, open: open.length, action, reason: `${blocker}${open.length > 1 ? ` and ${open.length - 1} more` : ''} still outstanding, ${closing}` };
 };
 
 /** Every file not yet closed, most at risk first: by label, then soonest closing, then most open; ties keep their order. */
