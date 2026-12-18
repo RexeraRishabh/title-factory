@@ -1,0 +1,14 @@
+{
+  "requirements": [
+    { "kind": "price", "owner": "buyer", "explanation": "The policy can only be issued once the home is paid for. The buyer's money and loan funds must reach us before closing." },
+    { "kind": "premium", "owner": "title", "explanation": "The title insurance policies are issued once their fees are paid. We collect them at closing on the settlement statement." },
+    { "kind": "deed", "owner": "seller", "explanation": "The deed is the paper that moves ownership from the seller to the buyer. The seller signs it at closing and we record it with the county." },
+    { "kind": "new-mortgage", "owner": "lender", "explanation": "The buyer's lender takes the home as security for the new loan. The lender sends the loan papers, the buyer signs them at closing, and we record them." },
+    { "kind": "payoff", "owner": "seller", "explanation": "The seller still owes money on a loan secured by the home. We get the payoff amount from their lender and pay it from the sale money, so the buyer takes the home free of that loan." },
+    { "kind": "judgment", "owner": "seller", "explanation": "A court has ordered the seller to pay a debt, and that debt attaches to the home. It must be paid, usually from the sale money, so the buyer does not inherit it." },
+    { "kind": "hoa", "owner": "title", "explanation": "The association can claim unpaid dues against the home. We order a letter from the association showing what is owed so it is paid at closing." },
+    { "kind": "taxes", "owner": "seller", "explanation": "Unpaid property taxes stay with the home, not the owner. Taxes due now are paid at or before closing so the buyer starts with none owing." },
+    { "kind": "name", "owner": "seller", "explanation": "The public records show the seller's name in more than one way. The seller signs a sworn statement saying whether the names are the same person, so we know which records apply to this sale." },
+    { "kind": "affidavit", "owner": "seller", "explanation": "The seller confirms in writing that no one else lives in or claims the home and that no work on it is unpaid. This protects the buyer from claims that are not yet in the records." }
+  ]
+}

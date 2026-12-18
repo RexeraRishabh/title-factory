@@ -1,0 +1,131 @@
+{
+  "id": "commitment-tasks",
+  "title": "A title commitment becomes plain-English tasks on the file page",
+  "description": "On a file page a closer adds the sample title commitment and sees one task per Schedule B-I requirement, each with a plain-English title and explanation, an owner, a due date before closing and the original wording. Open tasks come first as what is blocking, with the next step; marking a task done moves it under Done and reopening brings it back.",
+  "feature": "Commitment tasks",
+  "tags": [
+    "commitment",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open a file",
+      "action": "open",
+      "path": "/files/1001"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "every Schedule B-I requirement is an open task",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What is blocking (10)"
+    },
+    {
+      "kind": "browser",
+      "name": "a task has a plain-English title",
+      "action": "expectText",
+      "text": "The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "a task explains itself in plain English",
+      "action": "expectText",
+      "text": "The seller still owes money on a loan secured by the home. We get the payoff amount from their lender and pay it from the sale money, so the buyer takes the home free of that loan."
+    },
+    {
+      "kind": "browser",
+      "name": "a task shows its owner and a due date before closing",
+      "action": "expectText",
+      "text": "7 days before closing · Seller",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "another task belongs to the title company",
+      "action": "expectText",
+      "text": "10 days before closing · Title company",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer and the lender own tasks too",
+      "action": "expectText",
+      "text": "3 days before closing · Lender",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "a task shows the original wording as its source",
+      "action": "expectText",
+      "text": "Payment in full and release of the Mortgage from Harold Pruitt and June Pruitt to First Federal Savings Bank of Ohio",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the next step is the task due first",
+      "action": "expectText",
+      "text": "Next step: Seller — A court judgment against the seller must be paid off",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "mark the next step done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: A court judgment against the seller must be paid off"
+    },
+    {
+      "kind": "browser",
+      "name": "one fewer task is blocking",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What is blocking (9)"
+    },
+    {
+      "kind": "browser",
+      "name": "the done task is listed after the open ones",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Done (1)"
+    },
+    {
+      "kind": "browser",
+      "name": "the next step moves on",
+      "action": "expectText",
+      "text": "Next step: Title company — The homeowners association must confirm what is owed",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "reopen the done task",
+      "action": "click",
+      "role": "button",
+      "text": "Reopen: A court judgment against the seller must be paid off"
+    },
+    {
+      "kind": "browser",
+      "name": "the task is blocking again",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What is blocking (10)"
+    },
+    {
+      "kind": "browser",
+      "name": "and it is the next step again",
+      "action": "expectText",
+      "text": "Next step: Seller — A court judgment against the seller must be paid off",
+      "exact": false
+    }
+  ]
+}
