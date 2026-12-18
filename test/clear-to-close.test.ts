@@ -50,7 +50,8 @@ test('unit:clear-to-close — the served file moves with its tasks, a closer set
     assert.ok(up, 'the server answers');
 
     assert.equal(await quarry(), 'Clearing issues');
-    const before = await get('/files/1007');
+    // 1007 starts with seeded requirements (data/tasks.json); 1004 has no commitment read.
+    const before = await get('/files/1004');
     assert.ok(!before.includes('block closing') && !before.includes('Nothing is blocking'), 'a file with no commitment read claims nothing about blockers');
 
     assert.equal((await post('/files/1007/commitment', new URLSearchParams({ sample: '1' }))).status, 303);

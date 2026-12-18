@@ -74,8 +74,8 @@
     "seller": "Renee Castellano",
     "lender": "Northgate Home Loans",
     "price": 264000,
-    "closesInDays": 22,
-    "status": "commitment"
+    "closesInDays": 8,
+    "status": "curative"
   },
   {
     "id": "1007",
@@ -94,8 +94,8 @@
     "seller": "Bernard and Ada Fenwick",
     "lender": "Blue Heron Credit Union",
     "price": 386500,
-    "closesInDays": 3,
-    "status": "clear-to-close"
+    "closesInDays": 13,
+    "status": "curative"
   },
   {
     "id": "1009",

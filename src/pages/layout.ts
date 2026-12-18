@@ -49,6 +49,10 @@ const style = `
   summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; }
   .problem { margin: 16px 0 0; color: var(--warn); font-weight: 600; }
   .task form { margin: 8px 0 0; }
+  .risks em { font-style: normal; font-size: 13px; padding: 1px 8px; border: 1px solid; border-radius: 999px; white-space: nowrap; }
+  .risks .at-risk { color: var(--warn); }
+  .risks .watch { color: var(--accent); }
+  .risks .on-track { color: var(--done); }
   .estoppel { margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
   .estoppel h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
   .read { margin: 8px 0 0; }
