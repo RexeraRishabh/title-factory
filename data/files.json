@@ -6,7 +6,7 @@
     "seller": "Harold and June Pruitt",
     "lender": "Buckeye Home Lending",
     "price": 425000,
-    "closingDate": "2027-01-14",
+    "closesInDays": 27,
     "status": "curative"
   },
   {
@@ -16,7 +16,7 @@
     "seller": "Bayside Holdings LLC",
     "lender": "Gulf Coast Credit Union",
     "price": 312500,
-    "closingDate": "2027-01-29",
+    "closesInDays": 31,
     "status": "commitment"
   },
   {
@@ -26,7 +26,77 @@
     "seller": "Thomas Keller",
     "lender": "Cash purchase, no lender",
     "price": 689000,
-    "closingDate": "2027-01-06",
+    "closesInDays": 6,
     "status": "clear-to-close"
+  },
+  {
+    "id": "1004",
+    "property": "9 Larkspur Court, Asheville, NC 28801",
+    "buyer": "Owen and Tessa Brannigan",
+    "seller": "Estate of Lucille Marrow",
+    "lender": "Cedar Hollow Bank",
+    "price": 548000,
+    "closesInDays": 38,
+    "status": "opened"
+  },
+  {
+    "id": "1005",
+    "property": "1632 Sandpiper Lane, Chandler, AZ 85224",
+    "buyer": "Nadia Okafor",
+    "seller": "Glenn and Marta Sowinski",
+    "lender": "Copperline Lending",
+    "price": 471900,
+    "closesInDays": 34,
+    "status": "search"
+  },
+  {
+    "id": "1006",
+    "property": "305 Wexford Avenue, Unit 12, Minneapolis, MN 55408",
+    "buyer": "Julian Achterberg",
+    "seller": "Renee Castellano",
+    "lender": "Northgate Home Loans",
+    "price": 264000,
+    "closesInDays": 22,
+    "status": "commitment"
+  },
+  {
+    "id": "1007",
+    "property": "5810 Old Quarry Road, Franklin, TN 37064",
+    "buyer": "Samuel and Ife Adeyemi",
+    "seller": "Quarry Ridge Builders LLC",
+    "lender": "Sandhill Mortgage Group",
+    "price": 915000,
+    "closesInDays": 11,
+    "status": "curative"
+  },
+  {
+    "id": "1008",
+    "property": "44 Tidewater Place, Savannah, GA 31401",
+    "buyer": "Colette Voss",
+    "seller": "Bernard and Ada Fenwick",
+    "lender": "Blue Heron Credit Union",
+    "price": 386500,
+    "closesInDays": 3,
+    "status": "clear-to-close"
+  },
+  {
+    "id": "1009",
+    "property": "1277 Aspen Hollow Drive, Fort Collins, CO 80525",
+    "buyer": "Tobias and Mei Lindqvist",
+    "seller": "Carla Dunmore",
+    "lender": "Cash purchase, no lender",
+    "price": 1240000,
+    "closesInDays": -4,
+    "status": "closed"
+  },
+  {
+    "id": "1010",
+    "property": "23 Birchwood Terrace, Portland, ME 04101",
+    "buyer": "Hannah Strick",
+    "seller": "Walter and Josephine Abbey",
+    "lender": "Pine Barrens Savings Bank",
+    "price": 199900,
+    "closesInDays": -21,
+    "status": "recorded"
   }
 ]

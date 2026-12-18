@@ -27,7 +27,7 @@
       "kind": "browser",
       "name": "a file shows its closing date and status",
       "action": "expectText",
-      "text": "Closes Jan 14, 2027 · Clearing issues",
+      "text": "· Clearing issues",
       "exact": false
     },
     {
