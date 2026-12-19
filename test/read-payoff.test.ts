@@ -128,7 +128,7 @@ test('unit:read-payoff — a letter missing a value leaves that field empty inst
 
   const empty = { value: null, source: '' };
   const none = { amount: empty, goodThrough: empty, perDiem: empty, loanNumber: empty, borrower: empty, lines: [] };
-  assert.deepEqual(readPayoff('Statement Date: December 15, 2026\nLate charge: $58.20\nPay this loan in full by wire.\nSeller: Walter Boyd'), none, 'other amounts, dates and names in a letter are not taken for the five values');
+  assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nStatement Date: December 15, 2026\nLate charge: $58.20\nPay this loan in full by wire.\nSeller: Walter Boyd'), { ...none, lines: [{ label: 'Principal Balance', amount: 61480.25, source: 'Principal Balance: $61,480.25' }] }, 'other amounts, dates and names in a letter are not taken for the five values; the principal is an itemized line');
   assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nPer Diem Interest: $41.37\nDaily interest (add for each day after): $52.10\nTotal Payoff Amount: $61,480.25\nA late charge of $58.20 applies if the January payment is not received.').lines.map(line => line.source), ['Principal Balance: $61,480.25'], 'the per diem, the daily interest, the total and a conditional late charge are not itemized lines');
   assert.deepEqual(readPayoff(''), none);
   for (const other of ['contract/linden-avenue', 'contract/harbor-court', 'commitment/maple-street', 'commitment/harbor-view']) assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL(`../data/samples/${other}.pdf`, import.meta.url)))), none, `${other} is not a payoff letter: its prices, dates, loans and names are not taken`);
