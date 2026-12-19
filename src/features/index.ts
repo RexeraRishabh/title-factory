@@ -8,6 +8,7 @@ import { home } from './home.ts';
 import { lienExplanations } from './lien-explanations.ts';
 import { newFile } from './new-file.ts';
 import { payoffLetter } from './payoff-letter.ts';
+import { requestDrafts } from './request-drafts.ts';
 import { riskRadar } from './risk-radar.ts';
 import { settlementDraft } from './settlement-draft.ts';
 import { uploadProblem } from './upload-problem.ts';
@@ -18,6 +19,7 @@ export const features: Feature[] = [
   contingencyDeadlines,
   newFile,
   uploadProblem,
+  requestDrafts,
   hoaEstoppel,
   commitmentTasks,
   lienExplanations,

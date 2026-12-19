@@ -1,0 +1,183 @@
+{
+  "id": "request-drafts",
+  "title": "A payoff or estoppel request is drafted from the file for a person to edit, copy and mark as sent",
+  "description": "A closer opens a file from the sample contract and adds the sample commitment. On the payoff task they click Draft request and see an editable payoff request to the lender the commitment names, for the property, with the seller as borrower, good through the closing date and signed with the title company's return contact. They edit it in place and copy it. On the HOA task the estoppel request names the association, property, seller, buyer and closing date. They mark the payoff request as sent: the task and the file's facts say when it was requested and that it waits for a reply. Nothing is emailed by the app.",
+  "feature": "Request drafts",
+  "tags": [
+    "payoff",
+    "estoppel",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "the file has a payoff task",
+      "action": "expectText",
+      "text": "The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "draft the payoff request",
+      "action": "click",
+      "role": "button",
+      "text": "Draft request: The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "the draft is an editable box",
+      "action": "expectText",
+      "role": "textbox",
+      "text": "Request to send: The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "addressed to the seller's lender named in the commitment",
+      "action": "expectText",
+      "text": "To: First Federal Savings Bank of Ohio"
+    },
+    {
+      "kind": "browser",
+      "name": "for the property",
+      "action": "expectText",
+      "text": "Re: Payoff request for 1536 Linden Avenue, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "naming the seller as the borrower",
+      "action": "expectText",
+      "text": "Borrower: Walter and Irene Boyd"
+    },
+    {
+      "kind": "browser",
+      "name": "good through the closing date",
+      "action": "expectText",
+      "text": "Please send a payoff statement for the loan secured by 1536 Linden Avenue, Dayton, OH 45419, good through Jan 22, 2027, the closing date. Include the total payoff amount, the per diem interest after that date and wiring instructions."
+    },
+    {
+      "kind": "browser",
+      "name": "with the title company's return contact",
+      "action": "expectText",
+      "text": "(614) 555-0142 · payoffs@cleartoclose.example"
+    },
+    {
+      "kind": "browser",
+      "name": "edit the draft in place",
+      "action": "fill",
+      "label": "Request to send: The seller's old mortgage must be paid off at closing",
+      "value": "To: First Federal Savings Bank of Ohio, Payoff Department"
+    },
+    {
+      "kind": "browser",
+      "name": "the edit stays in the box",
+      "action": "expectText",
+      "text": "To: First Federal Savings Bank of Ohio, Payoff Department"
+    },
+    {
+      "kind": "browser",
+      "name": "copy the draft",
+      "action": "click",
+      "role": "button",
+      "text": "Copy request: The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "the draft was copied",
+      "action": "expectText",
+      "text": "Copied"
+    },
+    {
+      "kind": "browser",
+      "name": "draft the estoppel request",
+      "action": "click",
+      "role": "button",
+      "text": "Draft request: The homeowners association must confirm what is owed"
+    },
+    {
+      "kind": "browser",
+      "name": "addressed to the association named in the commitment",
+      "action": "expectText",
+      "text": "To: Maple Grove Homeowners Association, Inc."
+    },
+    {
+      "kind": "browser",
+      "name": "for the property",
+      "action": "expectText",
+      "text": "Re: Estoppel request for 1536 Linden Avenue, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "naming the seller",
+      "action": "expectText",
+      "text": "Seller: Walter and Irene Boyd"
+    },
+    {
+      "kind": "browser",
+      "name": "naming the buyer",
+      "action": "expectText",
+      "text": "Buyer: Nora Castellano"
+    },
+    {
+      "kind": "browser",
+      "name": "with the closing date",
+      "action": "expectText",
+      "text": "Closing date: Jan 22, 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "mark the payoff request as sent",
+      "action": "click",
+      "role": "button",
+      "text": "Mark as sent: The seller's old mortgage must be paid off at closing"
+    },
+    {
+      "kind": "browser",
+      "name": "the payoff task says when it was requested and that it waits for a reply",
+      "action": "expectText",
+      "text": "Requested on",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the file's facts show the payoff request waiting",
+      "action": "expectText",
+      "text": "Payoff request"
+    },
+    {
+      "kind": "browser",
+      "name": "the request waits for a reply",
+      "action": "expectText",
+      "text": "waiting for reply",
+      "exact": false
+    }
+  ]
+}
