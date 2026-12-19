@@ -234,6 +234,9 @@ test('unit:tracker — a party marks only its own open item as sent, through its
     assert.ok(task.includes(`<p class="sent">The buyer says they sent this on ${on}.</p>`), 'the file page shows it on the buyer\'s task');
     assert.match(marked.file, new RegExp(`action="/files/1004/tasks/${buyerTask}/done"><button class="quiet" aria-label="Mark done: The buyer must pay`), 'the task is still open');
     assert.equal(marked.file.match(/says they sent this/g)!.length, 1, 'only that task says so');
+    const fold = (page: string) => page.split('things still block closing')[1]!.split('<h2>')[0]!.match(/<details( open)?><summary>Show \d+ more<\/summary>[\s\S]*$/)!;
+    assert.ok(fold(untouched.file)[0].includes(`tasks/${buyerTask}/done"`) && !fold(untouched.file)[1], 'the buyer\'s task starts behind the closed fold');
+    assert.equal(fold(marked.file)[1], ' open', 'the fold opens so the closer sees the note');
     assert.equal(marked.seller, untouched.seller, 'the seller\'s page is unchanged');
     assert.equal(marked.agent, untouched.agent, 'the agent\'s count is unchanged');
     assert.equal((await app.post(`/track/${token}/tasks/${buyerTask}/sent?party=buyer`, {})).status, 404, 'an item already marked is not marked again');
