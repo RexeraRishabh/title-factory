@@ -1,6 +1,5 @@
 {
   "document": "Sample fee schedule",
-  "tax": { "annual": 4380, "snippet": "Property taxes: $4,380.00 a year, paid in arrears for the calendar year" },
   "fees": [
     { "label": "Settlement fee", "buyer": 350, "seller": 350, "snippet": "Settlement fee: $700.00, split equally between buyer and seller" },
     { "label": "Recording fees", "buyer": 125, "snippet": "Recording fees: $125.00, paid by the buyer" },

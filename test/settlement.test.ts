@@ -5,18 +5,20 @@ import type { File } from '../src/files.ts';
 import { readCommitment } from '../src/read/commitment.ts';
 import { readEstoppel } from '../src/read/estoppel.ts';
 import { readPayoff } from '../src/read/payoff.ts';
+import { readTaxBill } from '../src/read/tax-bill.ts';
 import { pdfText } from '../src/read/pdf.ts';
 import { draft } from '../src/settlement.ts';
 import { type Task, tasksFor } from '../src/tasks.ts';
 
 const sample = async (path: string) => pdfText(readFileSync(new URL(`../data/samples/${path}`, import.meta.url)));
 
-/** A file with the sample commitment's tasks, and on them the sample payoff letter and estoppel as read, not yet confirmed. */
+/** A file with the sample commitment's tasks, and on them the sample payoff letter, estoppel and tax bill as read, not yet confirmed. */
 const sampleFile = async (file: File): Promise<Task[]> => {
   const tasks = tasksFor(file, readCommitment(await sample('commitment/maple-street.pdf'))!);
   const letter = await sample('payoff/first-federal.pdf');
   tasks.find(task => task.kind === 'payoff')!.payoff = { letter: readPayoff(letter), text: letter };
   tasks.find(task => task.kind === 'hoa')!.estoppels = [{ read: readEstoppel(await sample('estoppel/maple-commons.pdf')) }];
+  tasks.find(task => task.kind === 'taxes')!.taxBill = { bill: readTaxBill(await sample('tax-bill/montgomery-county.pdf')) };
   return tasks;
 };
 
@@ -32,6 +34,7 @@ test('unit:settlement — payoff with per diem to closing, tax and dues prorated
   const tasks = await sampleFile(linden);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 187436.52, goodThrough: '2027-01-15', perDiem: 41.37, corrected: [] };
   tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, goodThrough: '2027-01-13', corrected: [] };
+  tasks.find(task => task.kind === 'taxes')!.taxBill!.confirmed = { amount: 4380, year: 2027, paid: false, corrected: [] };
   const { lines, buyer, seller, waiting } = draft(linden, tasks);
 
   assert.deepEqual(waiting, []);
@@ -39,8 +42,10 @@ test('unit:settlement — payoff with per diem to closing, tax and dues prorated
   assert.deepEqual([line(lines, 'Payoff').buyer, line(lines, 'Payoff').seller], [null, -187726.11]);
   assert.equal(line(lines, 'Payoff').snippet, '“Total Payoff Amount: $187,436.52” plus 7 days at “Per Diem Interest: $41.37”');
   assert.equal(line(lines, 'Payoff').document, 'Payoff letter');
-  // Seller owns Jan 1–21, 2027: 21 of 365 days of $4,380.00 is $252.00.
+  // The tax bill is unpaid, so the seller owes Jan 1–21, 2027: 21 of 365 days of $4,380.00 is $252.00.
   assert.deepEqual([line(lines, 'Property tax, Jan 1 to closing').buyer, line(lines, 'Property tax, Jan 1 to closing').seller], [-252, -252]);
+  assert.equal(line(lines, 'Property tax, Jan 1 to closing').document, 'Tax bill');
+  assert.equal(line(lines, 'Property tax, Jan 1 to closing').snippet, '“Total Annual Tax: $4,380.00”, “Payment Status: Unpaid”');
   // Seller owns Jan 1–21 of January's dues: 21 of 31 days of $285.00 is $193.06.
   const dues = line(lines, 'HOA dues, Jan 1 to closing');
   assert.deepEqual([dues.buyer, dues.seller], [-193.06, -193.06]);
@@ -63,6 +68,7 @@ test('unit:settlement — a leap year, quarterly dues and a payoff that holds th
   const tasks = await sampleFile(file);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 250000, goodThrough: '2028-03-15', perDiem: 30, corrected: ['amount', 'goodThrough', 'perDiem'] };
   tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 450, duesEvery: 'quarter', specialAssessment: 0, transferFee: 200, goodThrough: '2027-01-13', corrected: ['dues', 'duesEvery', 'specialAssessment', 'transferFee'] };
+  tasks.find(task => task.kind === 'taxes')!.taxBill!.confirmed = { amount: 4380, year: 2028, paid: false, corrected: ['year'] };
   const { lines, buyer, seller, waiting } = draft(file, tasks);
 
   assert.deepEqual(waiting, []);
@@ -80,18 +86,32 @@ test('unit:settlement — a leap year, quarterly dues and a payoff that holds th
   assert.equal(seller, 147183.05);
 });
 
-test('unit:settlement — a payoff or estoppel not yet confirmed is waited on, and the totals are incomplete', async () => {
+test('unit:settlement — a payoff, estoppel or tax bill not yet confirmed is waited on, and the totals are incomplete', async () => {
   const tasks = await sampleFile(linden);
   const { lines, waiting } = draft(linden, tasks);
-  assert.deepEqual(waiting, ['the payoff letter', 'the Maple Street Commons Homeowners Association, Inc. estoppel']);
+  assert.deepEqual(waiting, ['the payoff letter', 'the Maple Street Commons Homeowners Association, Inc. estoppel', 'the tax bill']);
   assert.deepEqual(lines.filter(each => each.waiting).map(each => [each.label, each.buyer, each.seller, each.waiting]), [
     ['Payoff', null, null, 'the payoff letter'],
     ['HOA charges', null, null, 'the Maple Street Commons Homeowners Association, Inc. estoppel'],
+    ['Property tax', null, null, 'the tax bill'],
   ]);
+  assert.equal(lines.find(each => each.label.startsWith('Property tax,')), undefined, 'no tax amount before the bill is confirmed');
 
   delete tasks.find(task => task.kind === 'payoff')!.payoff;
   delete tasks.find(task => task.kind === 'hoa')!.estoppels;
-  assert.deepEqual(draft(linden, tasks).waiting, ['the payoff letter', 'the HOA estoppel']);
+  delete tasks.find(task => task.kind === 'taxes')!.taxBill;
+  assert.deepEqual(draft(linden, tasks).waiting, ['the payoff letter', 'the HOA estoppel', 'the tax bill']);
+});
+
+test('unit:settlement — a tax bill paid for the year credits the seller the days from closing to Dec 31, charged to the buyer', async () => {
+  const tasks = await sampleFile(linden);
+  tasks.find(task => task.kind === 'taxes')!.taxBill!.confirmed = { amount: 4380, year: 2027, paid: true, corrected: ['paid'] };
+  const { lines } = draft(linden, tasks);
+  // Jan 22 – Dec 31, 2027 is 344 of 365 days of $4,380.00: $4,128.00.
+  const tax = line(lines, 'Property tax, closing to Dec 31');
+  assert.deepEqual([tax.buyer, tax.seller, tax.document], [4128, 4128, 'Tax bill']);
+  assert.equal(tax.snippet, '“Total Annual Tax: $4,380.00”, “Payment Status: Unpaid” (corrected by a person to paid)');
+  assert.equal(lines.find(each => each.label === 'Property tax, Jan 1 to closing'), undefined);
 });
 
 test('unit:settlement — with no commitment read the totals are incomplete, waiting on the title commitment', async () => {
@@ -101,5 +121,6 @@ test('unit:settlement — with no commitment read the totals are incomplete, wai
   const tasks = await sampleFile(linden);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 187436.52, goodThrough: '2027-01-15', perDiem: 41.37, corrected: [] };
   tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, goodThrough: '2027-01-13', corrected: [] };
+  tasks.find(task => task.kind === 'taxes')!.taxBill!.confirmed = { amount: 4380, year: 2027, paid: false, corrected: [] };
   assert.deepEqual(draft(linden, tasks).waiting, [], 'a read commitment with everything confirmed waits on nothing');
 });
