@@ -93,6 +93,11 @@
       "traps": []
     },
     {
+      "name": "Risk by closer",
+      "url": "/risk?by=closer",
+      "traps": []
+    },
+    {
       "name": "Risk radar",
       "url": "/risk",
       "traps": []

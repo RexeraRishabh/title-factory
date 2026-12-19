@@ -31,7 +31,12 @@ export type File = {
   /** ISO time the closer confirmed the contract details and the file was created. */
   confirmedAt?: string;
   status: StatusId;
+  /** The closer who owns the file, one of `closers`; absent while unassigned. */
+  closer?: string;
 };
+
+/** The closers a file can be assigned to. */
+export const closers = ['Priya Natarajan', 'Owen Brandt', 'Lucia Ferreira'];
 
 export const statusLabel = (id: StatusId): string => statuses.find(status => status.id === id)!.label;
 

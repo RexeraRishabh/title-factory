@@ -1,4 +1,5 @@
 import type { Feature } from '../feature.ts';
+import { assignedCloser } from './assigned-closer.ts';
 import { clientTracker } from './client-tracker.ts';
 import { commitmentTasks } from './commitment-tasks.ts';
 import { contingencyDeadlines } from './contingency-deadlines.ts';
@@ -17,6 +18,7 @@ import { version } from './version.ts';
 
 /** Every feature, in the order their sections appear on the file page; features without a section can go anywhere. */
 export const features: Feature[] = [
+  assignedCloser,
   contingencyDeadlines,
   newFile,
   uploadProblem,

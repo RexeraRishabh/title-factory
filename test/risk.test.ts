@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { File } from '../src/files.ts';
-import { rank, riskOf } from '../src/risk.ts';
+import { byCloser, rank, riskOf } from '../src/risk.ts';
 import { loadFiles, loadTasks } from '../src/store.ts';
 import { tasksFor } from '../src/tasks.ts';
 import { requirementFor } from '../src/read/commitment.ts';
@@ -80,4 +80,31 @@ test('unit:risk — the sample files give three at-risk files with different rea
   ]);
   assert.ok(ranked.every(risk => (risk.label === 'on track') === !risk.action), 'every flagged file, and only those, has a next action');
   for (const id of ['1002', '1003']) assert.ok(tasks.get(id)!.length && tasks.get(id)!.every(task => task.done), `on-track file ${id} has a commitment read and every requirement done`);
+});
+
+test('unit:risk — by closer, each closer gets one group with their at-risk count, most at-risk files first, their files in the ranking order', () => {
+  const files = [file('a', 6), file('b', 12), file('c', 30), file('d', 9), file('e', 3), file('f', 20), file('g', -2, 'closed'), file('h', 10)];
+  const closer: Record<string, string> = { a: 'Kim', b: 'Kim', c: 'Kim', d: 'Lee', e: 'Lee', g: 'Ray', h: 'Ray' };
+  for (const each of files) if (closer[each.id]) each.closer = closer[each.id];
+  const open: Record<string, string[]> = { a: [hoa], b: [payoff], c: [hoa], d: [hoa], f: [hoa], h: [hoa] };
+  const groups = byCloser(rank(files, on => tasksOf(on, open[on.id] ?? []), today));
+  assert.deepEqual(groups.map(group => [group.closer ?? null, group.atRisk, group.risks.map(risk => risk.file.id)]), [
+    ['Kim', 2, ['a', 'b', 'c']],
+    ['Lee', 1, ['d', 'e']],
+    ['Ray', 1, ['h']],
+    [null, 0, ['f']],
+  ], 'Lee ties with Ray and comes first because Lee holds the higher-ranked file; a closed file drops out; files with no closer form their own group');
+});
+
+test('unit:risk — the sample files are spread over three closers, and by closer the one with most at-risk files comes first', () => {
+  const files = loadFiles(today);
+  const tasks = loadTasks(files);
+  assert.equal(new Set(files.map(each => each.closer)).size, 3);
+  assert.ok(files.every(each => each.closer));
+  const groups = byCloser(rank(files, on => tasks.get(on.id), today));
+  assert.deepEqual(groups.map(group => [group.closer, group.atRisk, group.risks.map(risk => risk.file.id)]), [
+    ['Priya Natarajan', 2, ['1006', '1007', '1001']],
+    ['Owen Brandt', 1, ['1008', '1002']],
+    ['Lucia Ferreira', 0, ['1005', '1004', '1003']],
+  ]);
 });
