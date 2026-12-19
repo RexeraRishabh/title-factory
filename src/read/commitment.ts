@@ -1,6 +1,12 @@
 import { knownLien } from '../liens.ts';
 import type { Owner } from '../tasks.ts';
 
+/** The lender a mortgage requirement names: "Mortgage from … to LENDER, dated …" or "… in favor of LENDER, recorded …". */
+export const lenderOf = (source: string): string | undefined => source.match(/\bmortgage\b.*?\b(?:to|in favor of) (.+?)(?:,| dated\b| recorded\b|;|\.$|$)/i)?.[1];
+
+/** The loan number a requirement gives, if any: "Loan No. 0048-221976". */
+export const loanNumberOf = (source: string): string | undefined => source.match(/\bloan (?:number|no\.?|#) ?:? ?(\d[\d -]*\d)/i)?.[1];
+
 /** One Schedule B-I requirement in plain English. `source` is the commitment's own wording. */
 export type Requirement = { kind: string; title: string; explanation: string; owner: Owner; daysBeforeClosing: number; source: string };
 
