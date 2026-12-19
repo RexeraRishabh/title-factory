@@ -1,7 +1,7 @@
 {
   "id": "hoa-estoppel",
   "title": "Each HOA estoppel becomes a record of dues, special assessment and transfer fee on the HOA task",
-  "description": "On a file with the sample commitment a closer adds the sample estoppel on the HOA task and sees one record named by its association, with regular dues and how often, the special assessment and the transfer fee, each beside the estoppel text it came from. The special assessment is called out in plain English with its amount on the task and at the top of the file page at once. The closer adds the master association's estoppel, which gives a second record on the same task; its missing transfer fee is empty with a note, the closer types it in place and confirms, and the record shows the confirmed values with the typed one marked.",
+  "description": "On a new file from the sample contract with the sample commitment a closer adds the sample estoppel on the HOA task and sees one record named by its association, with regular dues and how often, the special assessment and the transfer fee, each beside the estoppel text it came from. The special assessment is called out in plain English with its amount on the task and at the top of the file page at once. The closer adds the master association's estoppel, which gives a second record on the same task; its missing transfer fee is empty with a note, the closer types it in place and confirms, and the record shows the confirmed values with the typed one marked.",
   "feature": "HOA estoppel",
   "tags": [
     "estoppel",
@@ -12,7 +12,9 @@
   "required": true,
   "secrets": [],
   "steps": [
-    { "kind": "browser", "name": "open a file", "action": "open", "path": "/files/1004" },
+    { "kind": "browser", "name": "start a new file", "action": "open", "path": "/files/new" },
+    { "kind": "browser", "name": "read the sample contract", "action": "click", "role": "button", "text": "Use the sample contract" },
+    { "kind": "browser", "name": "create the file", "action": "click", "role": "button", "text": "Create file" },
     { "kind": "browser", "name": "add the sample commitment", "action": "click", "role": "button", "text": "Use the sample commitment" },
     { "kind": "browser", "name": "the file has an HOA task", "action": "expectText", "text": "The homeowners association must confirm what is owed" },
     { "kind": "browser", "name": "add the sample estoppel on the HOA task", "action": "click", "role": "button", "text": "Use the sample estoppel" },
