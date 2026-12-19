@@ -30,7 +30,7 @@ const line = (lines: ReturnType<typeof draft>['lines'], label: string) => {
 test('unit:settlement — payoff with per diem to closing, tax and dues prorated by day, and both totals to the cent', async () => {
   const tasks = await sampleFile(linden);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 187436.52, goodThrough: '2027-01-15', perDiem: 41.37, corrected: [] };
-  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, corrected: [] };
+  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, goodThrough: '2027-01-13', corrected: [] };
   const { lines, buyer, seller, waiting } = draft(linden, tasks);
 
   assert.deepEqual(waiting, []);
@@ -61,7 +61,7 @@ test('unit:settlement — a leap year, quarterly dues and a payoff that holds th
   const file: File = { ...linden, price: 400000, earnestMoney: undefined, closingDate: '2028-03-10' };
   const tasks = await sampleFile(file);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 250000, goodThrough: '2028-03-15', perDiem: 30, corrected: ['amount', 'goodThrough', 'perDiem'] };
-  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 450, duesEvery: 'quarter', specialAssessment: 0, transferFee: 200, corrected: ['dues', 'duesEvery', 'specialAssessment', 'transferFee'] };
+  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 450, duesEvery: 'quarter', specialAssessment: 0, transferFee: 200, goodThrough: '2027-01-13', corrected: ['dues', 'duesEvery', 'specialAssessment', 'transferFee'] };
   const { lines, buyer, seller, waiting } = draft(file, tasks);
 
   assert.deepEqual(waiting, []);
@@ -99,6 +99,6 @@ test('unit:settlement — with no commitment read the totals are incomplete, wai
   assert.equal(lines.find(each => each.waiting), undefined, 'no line of its own: only the totals wait');
   const tasks = await sampleFile(linden);
   tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 187436.52, goodThrough: '2027-01-15', perDiem: 41.37, corrected: [] };
-  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, corrected: [] };
+  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, goodThrough: '2027-01-13', corrected: [] };
   assert.deepEqual(draft(linden, tasks).waiting, [], 'a read commitment with everything confirmed waits on nothing');
 });

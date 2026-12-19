@@ -46,7 +46,7 @@ test('unit:requests — an estoppel request from a complete file names the assoc
 });
 
 test('unit:requests — a confirmed estoppel names the association when the requirement does not', () => {
-  const task = { ...bareHoa, estoppels: [{ read: {} as never, confirmed: { association: 'Wexford Lofts Condominium Association', dues: 1, duesEvery: 'month' as const, specialAssessment: 0, transferFee: 0, corrected: [] } }] };
+  const task = { ...bareHoa, estoppels: [{ read: {} as never, confirmed: { association: 'Wexford Lofts Condominium Association', dues: 1, duesEvery: 'month' as const, specialAssessment: 0, transferFee: 0, goodThrough: '2027-01-29', corrected: [] } }] };
   assert.match(estoppelRequest(complete, task), /^To: Wexford Lofts Condominium Association$/m);
 });
 

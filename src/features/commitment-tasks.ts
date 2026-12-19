@@ -4,7 +4,7 @@ import { pdfText } from '../read/pdf.ts';
 import { readCommitment } from '../read/commitment.ts';
 import { fileAt, revisions, tasks } from '../store.ts';
 import { knownLien } from '../liens.ts';
-import { owners, payoffShortfall, reviseTasks, type Task } from '../tasks.ts';
+import { daysShort, owners, payoffShortfall, reviseTasks, type Task } from '../tasks.ts';
 import { date, escape } from '../pages/layout.ts';
 import { features } from './index.ts';
 
@@ -54,11 +54,11 @@ ${knownLien(task) ? `<details class="source"><summary>From the commitment</summa
 ${features.map(feature => feature.taskPart?.(page, task) ?? '').join('')}<form method="post" action="${address}/tasks/${tasks.indexOf(task)}/${change}"><button class="quiet" aria-label="${word}: ${escape(task.title)}">${word}</button></form>
 </li>`;
   };
-  /** The first five rows, with the rest behind a count that expands, open when it hides a payoff to check or one that expires before closing. */
+  /** The first five rows, with the rest behind a count that expands, open when it hides a payoff to check, or a payoff or confirmed estoppel that expires before closing. */
   const list = (rows: Task[]): string => `<ul>
 ${rows.slice(0, 5).map(item).join('\n')}
 </ul>${rows.length > 5 ? `
-<details${rows.slice(5).some(task => task.payoff && (!task.payoff.confirmed || payoffShortfall(file, task.payoff.confirmed))) ? ' open' : ''}><summary>Show ${rows.length - 5} more</summary>
+<details${rows.slice(5).some(task => (task.payoff && (!task.payoff.confirmed || payoffShortfall(file, task.payoff.confirmed))) || task.estoppels?.some(record => record.confirmed && daysShort(file, record.confirmed.goodThrough) > 0)) ? ' open' : ''}><summary>Show ${rows.length - 5} more</summary>
 <ul>
 ${rows.slice(5).map(item).join('\n')}
 </ul>
