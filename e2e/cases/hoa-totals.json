@@ -1,7 +1,7 @@
 {
   "id": "hoa-totals",
   "title": "Each HOA estoppel is marked master or sub-association, and the HOA task totals what is owed across associations",
-  "description": "On a file with the sample commitment a closer adds the sample estoppel and the sample master association estoppel on the HOA task. The master record says it is the master association; the other record's estoppel does not say, so the closer confirms it as the sub-association. After confirming the master record with its transfer fee, the task shows one line with the monthly dues (the quarterly master dues converted, with the conversion stated), the special assessments and the transfer fees across both associations.",
+  "description": "On a new file from the sample contract with the sample commitment a closer adds the sample estoppel and the sample master association estoppel on the HOA task. The master record says it is the master association; the other record's estoppel does not say, so the closer confirms it as the sub-association. After confirming the master record with its transfer fee, the task shows one line with the monthly dues (the quarterly master dues converted, with the conversion stated), the special assessments and the transfer fees across both associations.",
   "feature": "HOA totals",
   "tags": [
     "estoppel",
@@ -12,7 +12,9 @@
   "required": true,
   "secrets": [],
   "steps": [
-    { "kind": "browser", "name": "open a file", "action": "open", "path": "/files/1004" },
+    { "kind": "browser", "name": "start a new file", "action": "open", "path": "/files/new" },
+    { "kind": "browser", "name": "read the sample contract", "action": "click", "role": "button", "text": "Use the sample contract" },
+    { "kind": "browser", "name": "create the file", "action": "click", "role": "button", "text": "Create file" },
     { "kind": "browser", "name": "add the sample commitment", "action": "click", "role": "button", "text": "Use the sample commitment" },
     { "kind": "browser", "name": "add the sample estoppel on the HOA task", "action": "click", "role": "button", "text": "Use the sample estoppel" },
     { "kind": "browser", "name": "add the master association's estoppel", "action": "click", "role": "button", "text": "Use the sample master association estoppel" },

@@ -1,7 +1,7 @@
 {
   "id": "revised-commitment",
   "title": "A revised commitment keeps done tasks, adds new requirements and names the dropped ones",
-  "description": "On a file that is clearing issues a closer adds the sample commitment, confirms the sample payoff and marks every requirement done, so the file is clear to close. They then add the revised sample commitment, which drops the name affidavit, adds a lien and rewords the payoff requirement only in spacing and punctuation. One summary says 9 requirements were kept, names the added lien and the dropped affidavit; the done tasks stay done, the payoff keeps its confirmed amount, the lien is the only thing blocking closing and the file is back in Clearing issues. Dismissing the summary leaves the tasks as they are. Finishing the lien and adding the revised commitment again on the clear file shows one banner: the summary, which also says the file is clear to close.",
+  "description": "On a new file from the sample contract that already has the Harbor View commitment, with its mortgage payoff done, a closer adds the sample commitment, which replaces the payoff (it was done, so it needs doing again); confirms the sample payoff and marks every requirement done, so the file is clear to close. They then add the revised sample commitment, which drops the name affidavit, adds a lien and rewords the payoff requirement only in spacing and punctuation. One summary says 9 requirements were kept, names the added lien and the dropped affidavit; the done tasks stay done, the payoff keeps its confirmed amount, the lien is the only thing blocking closing and the file is back in Clearing issues. Dismissing the summary leaves the tasks as they are. Finishing the lien and adding the revised commitment again on the clear file shows one banner: the summary, which also says the file is clear to close.",
   "feature": "Revised commitment",
   "tags": [
     "commitment",
@@ -14,9 +14,63 @@
   "steps": [
     {
       "kind": "browser",
-      "name": "open a file that is clearing issues",
+      "name": "start a new file",
       "action": "open",
-      "path": "/files/1008"
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "read the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "name the property so this run finds its own file",
+      "action": "fill",
+      "label": "Property address",
+      "value": "1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "command",
+      "name": "add a different commitment first: the Harbor View sample, uploaded as a PDF",
+      "timeoutSeconds": 60,
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); const form = new FormData(); form.append('commitment', new Blob([require('fs').readFileSync('data/samples/commitment/harbor-view.pdf')], { type: 'application/pdf' }), 'harbor-view.pdf'); return fetch(new URL(id + '/commitment', u), { method: 'POST', body: form, redirect: 'manual' }).then(r => process.exit(r.status === 303 && !r.headers.get('location').includes('problem') ? 0 : 1)); })\""
+    },
+    {
+      "kind": "browser",
+      "name": "back to the file list",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "open this file again",
+      "action": "click",
+      "role": "link",
+      "text": "1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "its requirements are tasks",
+      "action": "expectText",
+      "text": "A requirement we could not put in plain English"
+    },
+    {
+      "kind": "browser",
+      "name": "mark its mortgage payoff done",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The seller's old mortgage must be paid off at closing"
     },
     {
       "kind": "browser",
@@ -36,19 +90,19 @@
       "kind": "browser",
       "name": "a requirement reworded since the earlier tasks is said once, as replaced",
       "action": "expectText",
-      "text": "The revised commitment replaces 3 requirements, adds 7 and drops 4."
+      "text": "The revised commitment replaces 7 requirements, adds 3 and drops 3."
     },
     {
       "kind": "browser",
-      "name": "and the summary says the done sworn statement needs doing again",
+      "name": "and the summary says the done mortgage payoff needs doing again",
       "action": "expectText",
-      "text": "Replaced: The seller must sign a sworn statement about the home. It was done, so it needs doing again."
+      "text": "Replaced: The seller's old mortgage must be paid off at closing. It was done, so it needs doing again."
     },
     {
       "kind": "browser",
       "name": "five rows show and the rest open under a count",
       "action": "expectText",
-      "text": "Show 9 more changes"
+      "text": "Show 8 more changes"
     },
     {
       "kind": "browser",
@@ -229,7 +283,7 @@
     {
       "kind": "command",
       "name": "the dropped requirement is no longer a task and the file list shows Clearing issues",
-      "run": "node -e \"Promise.all(['/files/1008','/'].map(p => fetch(new URL(p, process.env.TARGET_URL)).then(r => r.text()))).then(([page, list]) => process.exit(!page.includes('confirm a name that differs in the records</strong>') && />44 Tidewater Place, Savannah, GA 31401<\\/a><span>[^<]* · Clearing issues<\\/span>/.test(list) ? 0 : 1))\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); const clearing = (list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues'); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(clearing && !page.includes('confirm a name that differs in the records</strong>') ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -249,7 +303,7 @@
     {
       "kind": "command",
       "name": "the summary is gone",
-      "run": "node -e \"fetch(new URL('/files/1008', process.env.TARGET_URL)).then(r => r.text()).then(page => process.exit(page.includes('The revised commitment keeps') ? 1 : 0))\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(!page.includes('The revised commitment keeps') ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -275,7 +329,7 @@
     {
       "kind": "command",
       "name": "the page shows one banner, not the summary and a clear-to-close notice",
-      "run": "node -e \"fetch(new URL('/files/1008', process.env.TARGET_URL)).then(r => r.text()).then(page => process.exit(page.split('class=\\\"notice').length === 2 ? 0 : 1))\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(page.split('class=\\\"notice').length === 2 ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
