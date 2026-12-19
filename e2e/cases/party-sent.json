@@ -1,0 +1,124 @@
+{
+  "id": "party-sent",
+  "title": "A buyer marks an item they owe as sent from their status page, the closer sees it on the task, and marking it done takes it off the buyer's page",
+  "description": "A closer opens a file from the sample contract, adds the sample commitment and opens the buyer's status link. The buyer presses I've sent this on the purchase price item: it now reads that they told us they sent it on today's date. On the file page the purchase price task says the buyer says they sent it on that date and is still open. The closer marks it done, and the buyer's page says nothing is needed from them.",
+  "feature": "Party sent",
+  "tags": [
+    "tracker",
+    "tasks"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "open the buyer's status link",
+      "action": "click",
+      "role": "link",
+      "text": "Buyer's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer's item is listed",
+      "action": "expectText",
+      "text": "The buyer must pay the purchase price by",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer says they sent it",
+      "action": "click",
+      "role": "button",
+      "text": "I've sent this: The buyer must pay the purchase price"
+    },
+    {
+      "kind": "browser",
+      "name": "the item says when the buyer told us",
+      "action": "expectText",
+      "text": "You told us you sent this on",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer's page still lists what is needed",
+      "action": "expectText",
+      "role": "heading",
+      "text": "What we need from you"
+    },
+    {
+      "kind": "browser",
+      "name": "open the file list to reach the file again",
+      "action": "open",
+      "path": "/"
+    },
+    {
+      "kind": "browser",
+      "name": "open the newest file, at the top of the list",
+      "action": "click",
+      "role": "link",
+      "text": "1536 Linden Avenue, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "the task says the buyer sent it",
+      "action": "expectText",
+      "text": "The buyer says they sent this on",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the task is still open",
+      "action": "click",
+      "role": "button",
+      "text": "Mark done: The buyer must pay the purchase price"
+    },
+    {
+      "kind": "browser",
+      "name": "the closer's mark is a reopenable done task",
+      "action": "expectText",
+      "role": "button",
+      "text": "Reopen: The buyer must pay the purchase price"
+    },
+    {
+      "kind": "browser",
+      "name": "open the buyer's status link again",
+      "action": "click",
+      "role": "link",
+      "text": "Buyer's page"
+    },
+    {
+      "kind": "browser",
+      "name": "the item has left the buyer's page",
+      "action": "expectText",
+      "text": "Nothing is needed from you right now."
+    }
+  ]
+}

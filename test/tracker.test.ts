@@ -76,7 +76,9 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       assert.match(body, /<meta name="viewport" content="width=device-width, initial-scale=1">/, 'readable on a phone');
       assert.doesNotMatch(body, /\$|187,436|Payoff|41\.37/, `${party} sees no amounts`);
       for (const source of sources) assert.ok(!body.includes(source), `${party} sees no original wording: ${source}`);
-      assert.doesNotMatch(body, /From the commitment|<form|<button|<input|<select|<a\b|href=/, `${party} sees no controls and no links`);
+      const sentForms = body.match(/<form method="post" action="\/track\/[0-9a-f]{32}\/tasks\/\d+\/sent\?party=\w+"><button aria-label="I&#39;ve sent this: [^"]+">I&#39;ve sent this<\/button><\/form>/g) ?? [];
+      assert.equal(sentForms.length, party === 'agent' ? 0 : party === 'seller' ? 6 : 1, `${party} has one I've sent this button per item`);
+      assert.doesNotMatch(sentForms.reduce((rest, form) => rest.replace(form, ''), body), /From the commitment|<form|<button|<input|<select|<a\b|href=/, `${party} sees no other controls and no links`);
       for (const title of sellerTitles) assert.equal(body.includes(title), party === 'seller', `${party} ${party === 'seller' ? 'sees' : 'does not see'} ${title}`);
       for (const title of titleTitles) assert.ok(!body.includes(title), `${party} does not see ${title}`);
       for (const [owner, title] of Object.entries(titles)) assert.equal(body.includes(title), owner === party, `${party} ${owner === party ? 'sees' : 'does not see'} ${title}`);
@@ -86,17 +88,17 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       const items = needs.match(/<li>[\s\S]*?<\/li>/g) ?? [];
       assert.equal(items.length, party === 'agent' ? 0 : party === 'seller' ? 6 : 1, `${party} has one item per open task`);
       for (const item of items) {
-        const [, explanation, send] = item.match(/^<li><span>[^<]+<\/span>\n<p>([^<]+)<\/p>\n<p>([^<]+)<\/p><\/li>$/) ?? [];
+        const [, explanation, send] = item.match(/^<li><span>[^<]+<\/span>\n<p>([^<]+)<\/p>\n<p>([^<]+)<\/p>\n<form [^\n]+<\/form><\/li>$/) ?? [];
         assert.ok(explanation && send, `${party} item has a title, an explanation and what to send: ${item}`);
         assert.match(send, /^Send .+ to the title company\b/, `${party} is told what to send and to whom`);
         assert.doesNotMatch(`${explanation} ${send}`, /\bthe (seller|buyer|lender|owner)\b/i, `${party} is spoken to, and no party is spoken about: ${explanation} ${send}`);
       }
     }
-    // The seller's six tasks show five, and the sixth behind a count that expands, with no button or link.
+    // The seller's six tasks show five, and the sixth behind a count that expands, with no link.
     const sellerPage = (await app.get(shared.seller!.href)).body;
     const [first, rest] = sellerPage.split('<details>');
     assert.equal(first!.split('What we need from you')[1]!.match(/<li>/g)!.length, 5, 'the seller sees five tasks at first');
-    assert.match(rest!, /^<summary>Show 1 more<\/summary>\n<ul class="needs">\n<li><span>[^<]+<\/span>\n<p>[^<]+<\/p>\n<p>[^<]+<\/p><\/li>\n<\/ul>\n<\/details>/, 'the sixth is behind Show 1 more');
+    assert.match(rest!, /^<summary>Show 1 more<\/summary>\n<ul class="needs">\n<li><span>[^<]+<\/span>\n<p>[^<]+<\/p>\n<p>[^<]+<\/p>\n<form [^\n]+<\/form><\/li>\n<\/ul>\n<\/details>/, 'the sixth is behind Show 1 more');
     assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /<details>/, 'a short list has nothing to expand');
     // File 1008's seller owes every kind of lien: each is explained to them, naming no one else.
     const liens = (await app.get(links((await app.get('/files/1008')).body).seller!.href)).body;
@@ -146,7 +148,7 @@ test('unit:tracker — a file without a commitment says so, and only a file with
       assert.ok(!body.includes('Property taxes'), `${party} does not see the seller's task`);
     }
     const seller = (await app.get(open.seller!.href)).body;
-    assert.match(seller, /<li><span>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/span>\n<p>Unpaid property taxes stay with the home even after you sell it\. [^<]+<\/p>\n<p>Send your latest property tax bill[^<]* to the title company\.<\/p><\/li>/);
+    assert.match(seller, /<li><span>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/span>\n<p>Unpaid property taxes stay with the home even after you sell it\. [^<]+<\/p>\n<p>Send your latest property tax bill[^<]* to the title company\.<\/p>\n<form [^\n]+<\/form><\/li>/);
     assert.match(seller, /Nothing is open with anyone else\./);
     assert.doesNotMatch(seller, /Everything on this file is done|still open with/);
     // A closed file with no tasks on record is past its commitment: it says everything is done, not that it waits.
@@ -188,5 +190,63 @@ test('unit:tracker — tokens are random 128-bit values, one per file, not deriv
     assert.notEqual(links((await second.get('/files/1001')).body).buyer!.token, before, 'the same file gets a fresh random token');
   } finally {
     second.stop();
+  }
+});
+
+test('unit:tracker — a party marks only its own open item as sent, through its own link; the closer sees it on the task until marking it done', async () => {
+  const app = await start();
+  try {
+    assert.equal((await app.post('/files/1004/commitment', { sample: '1' })).status, 303);
+    const filePage = async () => (await app.get('/files/1004')).body;
+    const before = await filePage();
+    const shared = links(before);
+    const token = shared.buyer!.token;
+    const taskAt = (page: string, title: string) => page.match(new RegExp(`action="/files/1004/tasks/(\\d+)/(?:done|reopen)"><button class="quiet" aria-label="(?:Mark done|Reopen): ${title}`))![1]!;
+    const buyerTask = taskAt(before, 'The buyer must pay');
+    const sellerTask = taskAt(before, 'The seller must sign the deed');
+    const pages = async () => ({ file: await filePage(), buyer: (await app.get(shared.buyer!.href)).body, seller: (await app.get(shared.seller!.href)).body, agent: (await app.get(shared.agent!.href)).body });
+    const untouched = await pages();
+    assert.match(untouched.buyer, new RegExp(`action="/track/${token}/tasks/${buyerTask}/sent\\?party=buyer"><button aria-label="I&#39;ve sent this: The buyer must pay the purchase price">`));
+    assert.doesNotMatch(untouched.file, /says they sent this/);
+
+    // A wrong token, another file's token, another party's item, a party that owns nothing, no party or an unknown party: not found, and nothing changes.
+    const otherFile = links((await app.get('/files/1001')).body).buyer!.token;
+    const unknown = (await app.get('/no-such-page')).body;
+    for (const path of [`/track/${randomBytes(16).toString('hex')}/tasks/${buyerTask}/sent?party=buyer`, `/track/${otherFile}/tasks/${buyerTask}/sent?party=buyer`,
+      `/track/${token}/tasks/${sellerTask}/sent?party=buyer`, `/track/${token}/tasks/${buyerTask}/sent?party=seller`, `/track/${token}/tasks/${buyerTask}/sent?party=lender`,
+      `/track/${token}/tasks/${buyerTask}/sent?party=agent`, `/track/${token}/tasks/${buyerTask}/sent?party=title`, `/track/${token}/tasks/${buyerTask}/sent`, `/track/${token}/tasks/99/sent?party=buyer`]) {
+      const answer = await app.post(path, {});
+      assert.equal(answer.status, 404, `${path} is not found`);
+      assert.equal(await answer.text(), unknown, `${path} reveals nothing`);
+    }
+    assert.deepEqual(await pages(), untouched, 'no refused mark changed any page');
+
+    // The buyer marks their item through their own link: it says when, its button is gone, and the closer sees it on the still-open task.
+    const sent = await app.post(`/track/${token}/tasks/${buyerTask}/sent?party=buyer`, {});
+    assert.equal(sent.status, 303);
+    assert.equal(sent.headers.get('location'), `/track/${token}?party=buyer`);
+    const marked = await pages();
+    assert.match(marked.buyer, /<p class="sent">You told us you sent this on [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/p><\/li>/);
+    assert.doesNotMatch(marked.buyer, /I&#39;ve sent this/, 'the buyer\'s button is gone');
+    assert.match(marked.buyer, /The buyer must pay the purchase price/, 'the item stays on the buyer\'s page');
+    const on = marked.buyer.match(/You told us you sent this on ([^.]+)\./)![1]!;
+    const task = marked.file.split(`action="/files/1004/tasks/${buyerTask}/`)[0]!.split('<li').at(-1)!;
+    assert.ok(task.includes(`<p class="sent">The buyer says they sent this on ${on}.</p>`), 'the file page shows it on the buyer\'s task');
+    assert.match(marked.file, new RegExp(`action="/files/1004/tasks/${buyerTask}/done"><button class="quiet" aria-label="Mark done: The buyer must pay`), 'the task is still open');
+    assert.equal(marked.file.match(/says they sent this/g)!.length, 1, 'only that task says so');
+    assert.equal(marked.seller, untouched.seller, 'the seller\'s page is unchanged');
+    assert.equal(marked.agent, untouched.agent, 'the agent\'s count is unchanged');
+    assert.equal((await app.post(`/track/${token}/tasks/${buyerTask}/sent?party=buyer`, {})).status, 404, 'an item already marked is not marked again');
+
+    // The closer marks it done: it leaves the buyer's page and the note leaves the file page. Reopened, the buyer can mark it again.
+    assert.equal((await app.post(`/files/1004/tasks/${buyerTask}/done`, {})).status, 303);
+    const done = await pages();
+    assert.match(done.buyer, /Nothing is needed from you right now\./);
+    assert.doesNotMatch(done.file, /says they sent this/);
+    assert.equal((await app.post(`/track/${token}/tasks/${buyerTask}/sent?party=buyer`, {})).status, 404, 'a done item cannot be marked');
+    assert.equal((await app.post(`/files/1004/tasks/${buyerTask}/reopen`, {})).status, 303);
+    assert.deepEqual(await pages(), untouched, 'reopened, the item asks the buyer again');
+  } finally {
+    app.stop();
   }
 });
