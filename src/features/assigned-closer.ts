@@ -15,13 +15,17 @@ export const assignedCloser: Feature = {
       redirect(response, `/files/${match[1]}`);
     },
   }],
-  facts: ({ file }) => [['Closer', file.closer ?? 'Unassigned']],
-  /** One button for each other closer, and one to unassign. */
+  /** Right under the facts: the closer as one more fact, and beside it one button for each other closer and one to unassign. */
   fileSection: ({ file, address }) => `
+<dl class="facts"><div class="row"><dt>Closer</dt><dd>${escape(file.closer ?? 'Unassigned')}</dd></div></dl>
 <details class="closer"><summary>Change closer</summary>
 <form method="post" action="${address}/closer"><p class="actions">
 ${closers.filter(closer => closer !== file.closer).map(closer => `<button class="quiet" name="closer" value="${escape(closer)}">${escape(closer)}</button>`).join('\n')}${file.closer ? `
 <button class="quiet" name="closer" value="">Unassign</button>` : ''}
 </p></form>
 </details>`,
+  styles: `
+  .closer, .closer summary { border-top: 0; }
+  .closer summary { padding: 0 0 12px; }
+  .closer .actions { margin: 0 0 12px; }`,
 };

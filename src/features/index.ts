@@ -18,6 +18,7 @@ import { version } from './version.ts';
 
 /** Every feature, in the order their sections appear on the file page; features without a section can go anywhere. */
 export const features: Feature[] = [
+  assignedCloser,
   contingencyDeadlines,
   newFile,
   uploadProblem,
@@ -29,7 +30,6 @@ export const features: Feature[] = [
   taxBill,
   settlementDraft,
   filePageFeature,
-  assignedCloser,
   clientTracker,
   home,
   riskRadar,

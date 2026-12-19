@@ -9,6 +9,13 @@ ${ranked.map(risk => `<li><a href="/files/${encodeURIComponent(risk.file.id)}">$
 <span>Next: ${risk.action}</span>` : ''}</li>`).join('\n')}
 </ul>`;
 
+/** The first five rows, and the rest under a count that opens them. */
+const capped = (ranked: Risk[]): string => `${rows(ranked.slice(0, 5))}${ranked.length > 5 ? `
+<details>
+<summary>Show all ${ranked.length} files</summary>
+${rows(ranked.slice(5))}
+</details>` : ''}`;
+
 const head = (ranked: Risk[], view: string): string => `<p><a href="/">All files</a></p>
 <h1>Risk radar</h1>
 <p>${labels.map(label => `${ranked.filter(risk => risk.label === label).length} ${label}`).join(' · ')}</p>
@@ -16,16 +23,12 @@ const head = (ranked: Risk[], view: string): string => `<p><a href="/">All files
 
 /** Every open file, most at risk first, with what is blocking and the one next action; five show and the rest open under a count. */
 const riskPage = (ranked: Risk[]): string => layout('Risk radar — Clear to Close', `${head(ranked, 'Ranked · <a href="/risk?by=closer">By closer</a>')}
-${rows(ranked.slice(0, 5))}
-${ranked.length > 5 ? `<details>
-<summary>Show all ${ranked.length} files</summary>
-${rows(ranked.slice(5))}
-</details>` : ''}`);
+${capped(ranked)}`);
 
 /** The same files under each closer, the closer with most at-risk files first, with that count. */
 const closerPage = (ranked: Risk[]): string => layout('Risk radar by closer — Clear to Close', `${head(ranked, '<a href="/risk">Ranked</a> · By closer')}
 ${byCloser(ranked).map(group => `<h2>${escape(group.closer ?? 'Unassigned')} · ${group.atRisk} at risk</h2>
-${rows(group.risks)}`).join('\n')}`);
+${capped(group.risks)}`).join('\n')}`);
 
 export const riskRadar: Feature = {
   name: 'Risk radar',
