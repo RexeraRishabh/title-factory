@@ -1,7 +1,7 @@
 {
   "id": "client-tracker",
-  "title": "Each party's status link, the seller's included, shows where the file stands, only what is needed from them, and how many items are open with others",
-  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, says nothing is needed from that party, and says 1 item is still open with the seller. The seller's link lists the seller's open task as a plain sentence and says nothing is open with anyone else. A seller who owes six items sees five and the sixth behind Show 1 more. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence and counts what is open with the seller, the lender and the title company, without their details.",
+  "title": "Each party's status link, the seller's included, shows where the file stands, only what is needed from them with what each item means and what to send, and how many items are open with others",
+  "description": "From a file's page a closer opens the agent's and the lender's status links: each shows the property, the closing date and the seven steps, says nothing is needed from that party, and says 1 item is still open with the seller. The seller's link lists the seller's open task as a plain sentence, says to them what it means and what to send to the title company, and says nothing is open with anyone else. A seller who owes six items sees five and the sixth behind Show 1 more. Then a closer opens a file from the sample contract, adds the sample commitment and opens the buyer's link: it lists only the buyer's task as a plain sentence with what it means and what to send, and counts what is open with the seller, the lender and the title company, without their details.",
   "feature": "Client tracker",
   "tags": [
     "tracker",
@@ -127,6 +127,18 @@
     },
     {
       "kind": "browser",
+      "name": "the seller is told what the task means",
+      "action": "expectText",
+      "text": "Unpaid property taxes stay with the home even after you sell it. Taxes due now must be paid at or before closing."
+    },
+    {
+      "kind": "browser",
+      "name": "the seller is told what to send and to whom",
+      "action": "expectText",
+      "text": "Send your latest property tax bill, or a receipt if you have already paid it, to the title company."
+    },
+    {
+      "kind": "browser",
       "name": "no one else has anything open",
       "action": "expectText",
       "text": "Nothing is open with anyone else."
@@ -162,6 +174,12 @@
       "action": "expectText",
       "text": "The seller's old mortgage must be paid off at closing by",
       "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "the sixth task says what to send",
+      "action": "expectText",
+      "text": "Send your mortgage lender's name and your loan number to the title company."
     },
     {
       "kind": "browser",
@@ -229,6 +247,18 @@
       "name": "the buyer's one task is a plain sentence",
       "action": "expectText",
       "text": "The buyer must pay the purchase price by Jan 21, 2027."
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer is told what the task means, to them",
+      "action": "expectText",
+      "text": "The policy can only be issued once the home is paid for. Your money and loan funds must reach us before closing."
+    },
+    {
+      "kind": "browser",
+      "name": "the buyer is told what to send and to whom",
+      "action": "expectText",
+      "text": "Send your closing funds by wire to the title company, after calling us to confirm the wiring details."
     },
     {
       "kind": "browser",
