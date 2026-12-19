@@ -16,7 +16,7 @@ test('unit:sample-files — ten made-up files with unique ids, every status and 
   assert.equal(new Set(files.map(file => file.id)).size, 10, 'ids are unique');
   for (const status of statuses) assert.ok(files.some(file => file.status === status.id), `a file is at ${status.label}`);
   for (const file of files) {
-    assert.deepEqual(Object.keys(file).filter(key => key !== 'contingencies').sort(), ['buyer', 'closingDate', 'id', 'lender', 'price', 'property', 'seller', 'status']);
+    assert.deepEqual(Object.keys(file).filter(key => key !== 'contingencies').sort(), ['buyer', 'closer', 'closingDate', 'id', 'lender', 'price', 'property', 'seller', 'status']);
     for (const field of ['id', 'property', 'buyer', 'seller', 'lender'] as const) assert.ok(file[field] && file[field] === file[field].trim(), `file ${file.id} has a ${field}`);
     assert.ok(Number.isInteger(file.price) && file.price >= 100_000 && file.price <= 2_000_000, `file ${file.id} has a house price`);
     assert.match(file.closingDate, /^\d{4}-\d{2}-\d{2}$/);

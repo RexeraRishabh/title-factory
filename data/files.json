@@ -1,6 +1,7 @@
 [
   {
     "id": "1001",
+    "closer": "Priya Natarajan",
     "property": "418 Maple Street, Columbus, OH 43215",
     "buyer": "Dana Whitfield",
     "seller": "Harold and June Pruitt",
@@ -29,6 +30,7 @@
   },
   {
     "id": "1002",
+    "closer": "Owen Brandt",
     "property": "77 Harbor View Drive, Unit 3B, Tampa, FL 33602",
     "buyer": "Marcus and Elena Ortiz",
     "seller": "Bayside Holdings LLC",
@@ -39,6 +41,7 @@
   },
   {
     "id": "1003",
+    "closer": "Lucia Ferreira",
     "property": "2250 Juniper Ridge Road, Boise, ID 83702",
     "buyer": "Priya Raman",
     "seller": "Thomas Keller",
@@ -49,6 +52,7 @@
   },
   {
     "id": "1004",
+    "closer": "Lucia Ferreira",
     "property": "9 Larkspur Court, Asheville, NC 28801",
     "buyer": "Owen and Tessa Brannigan",
     "seller": "Estate of Lucille Marrow",
@@ -59,6 +63,7 @@
   },
   {
     "id": "1005",
+    "closer": "Lucia Ferreira",
     "property": "1632 Sandpiper Lane, Chandler, AZ 85224",
     "buyer": "Nadia Okafor",
     "seller": "Glenn and Marta Sowinski",
@@ -69,6 +74,7 @@
   },
   {
     "id": "1006",
+    "closer": "Priya Natarajan",
     "property": "305 Wexford Avenue, Unit 12, Minneapolis, MN 55408",
     "buyer": "Julian Achterberg",
     "seller": "Renee Castellano",
@@ -79,6 +85,7 @@
   },
   {
     "id": "1007",
+    "closer": "Priya Natarajan",
     "property": "5810 Old Quarry Road, Franklin, TN 37064",
     "buyer": "Samuel and Ife Adeyemi",
     "seller": "Quarry Ridge Builders LLC",
@@ -89,6 +96,7 @@
   },
   {
     "id": "1008",
+    "closer": "Owen Brandt",
     "property": "44 Tidewater Place, Savannah, GA 31401",
     "buyer": "Colette Voss",
     "seller": "Bernard and Ada Fenwick",
@@ -99,6 +107,7 @@
   },
   {
     "id": "1009",
+    "closer": "Priya Natarajan",
     "property": "1277 Aspen Hollow Drive, Fort Collins, CO 80525",
     "buyer": "Tobias and Mei Lindqvist",
     "seller": "Carla Dunmore",
@@ -109,6 +118,7 @@
   },
   {
     "id": "1010",
+    "closer": "Owen Brandt",
     "property": "23 Birchwood Terrace, Portland, ME 04101",
     "buyer": "Hannah Strick",
     "seller": "Walter and Josephine Abbey",

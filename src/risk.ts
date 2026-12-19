@@ -43,3 +43,8 @@ export const rank = (files: File[], tasksOf: (file: File) => Task[] | undefined,
   .filter(file => file.status !== 'closed' && file.status !== 'recorded')
   .map(file => riskOf(file, tasksOf(file), today))
   .sort((a, b) => labels.indexOf(a.label) - labels.indexOf(b.label) || a.days - b.days || b.open - a.open);
+
+/** The ranked files grouped by their closer (undefined for files with none), most at-risk files first; ties keep the order of each group's highest-ranked file, and each group keeps the ranking. */
+export const byCloser = (ranked: Risk[]): { closer?: string; atRisk: number; risks: Risk[] }[] => Map.groupBy(ranked, risk => risk.file.closer)
+  .entries().map(([closer, risks]) => ({ closer, atRisk: risks.filter(risk => risk.label === 'at risk').length, risks }))
+  .toArray().sort((a, b) => b.atRisk - a.atRisk);

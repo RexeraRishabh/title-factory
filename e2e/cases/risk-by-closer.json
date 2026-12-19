@@ -1,0 +1,205 @@
+{
+  "id": "risk-by-closer",
+  "title": "A manager sees the risk radar grouped by closer",
+  "description": "A closer creates a file from the sample contract; its page says it has no closer yet. On the risk radar, which still opens on the ranked list, the manager switches to By closer: one group per closer with how many files they have at risk, most first, each listing their files in the radar's ranking with reason and next action, and the new file under Unassigned. The closer assigns the file to Owen Brandt from its page and the radar then shows it in his group. The ten sample files belong to Priya Natarajan, Owen Brandt and Lucia Ferreira.",
+  "feature": "Risk by closer",
+  "tags": [
+    "risk"
+  ],
+  "target": "any",
+  "required": true,
+  "secrets": [],
+  "steps": [
+    {
+      "kind": "browser",
+      "name": "start a new file from the contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "give the file its own address",
+      "action": "fill",
+      "label": "Property address",
+      "value": "29 Quillon Court, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "the new file page opens",
+      "action": "expectText",
+      "role": "heading",
+      "text": "29 Quillon Court, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "a file created from a contract has no closer yet",
+      "action": "expectText",
+      "text": "Unassigned"
+    },
+    {
+      "kind": "browser",
+      "name": "open the file list",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "open the risk radar",
+      "action": "click",
+      "role": "link",
+      "text": "Risk radar"
+    },
+    {
+      "kind": "browser",
+      "name": "the radar still opens on the ranked list",
+      "action": "expectText",
+      "text": "Show all",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "switch to by closer",
+      "action": "click",
+      "role": "link",
+      "text": "By closer"
+    },
+    {
+      "kind": "browser",
+      "name": "the closer with most at-risk files comes first with the count",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Priya Natarajan · 2 at risk"
+    },
+    {
+      "kind": "browser",
+      "name": "then the next closer",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Owen Brandt · 1 at risk"
+    },
+    {
+      "kind": "browser",
+      "name": "the third closer has none at risk",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Lucia Ferreira · 0 at risk"
+    },
+    {
+      "kind": "browser",
+      "name": "files keep their reason",
+      "action": "expectText",
+      "text": "Judgment payoff and 1 more still outstanding, closing in",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "and their next action",
+      "action": "expectText",
+      "text": "Next: Get the payoff figure from the judgment creditor"
+    },
+    {
+      "kind": "browser",
+      "name": "files without a closer have their own group",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Unassigned",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "back to the file list",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "open the new file, first in the list",
+      "action": "click",
+      "role": "link",
+      "text": "29 Quillon Court, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "open the closer choices",
+      "action": "click",
+      "text": "Change closer"
+    },
+    {
+      "kind": "browser",
+      "name": "assign the file to Owen Brandt",
+      "action": "click",
+      "role": "button",
+      "text": "Owen Brandt"
+    },
+    {
+      "kind": "browser",
+      "name": "the file page shows its closer",
+      "action": "expectText",
+      "text": "Owen Brandt"
+    },
+    {
+      "kind": "browser",
+      "name": "back to the file list",
+      "action": "click",
+      "role": "link",
+      "text": "All files"
+    },
+    {
+      "kind": "browser",
+      "name": "open the risk radar again",
+      "action": "click",
+      "role": "link",
+      "text": "Risk radar"
+    },
+    {
+      "kind": "browser",
+      "name": "switch to by closer again",
+      "action": "click",
+      "role": "link",
+      "text": "By closer"
+    },
+    {
+      "kind": "browser",
+      "name": "Owen Brandt still has one at risk",
+      "action": "expectText",
+      "role": "heading",
+      "text": "Owen Brandt · 1 at risk"
+    },
+    {
+      "kind": "command",
+      "name": "groups are ordered by at-risk count with true counts, each closer once, files in the radar ranking with reason and next action, the new file now in Owen Brandt's group only, and closed files left out",
+      "run": "node -e \"fetch(new URL('/risk?by=closer', process.env.TARGET_URL)).then(r => r.text()).then(b => { const g = b.split('<h2>').slice(1).map(p => ({ n: p.split(' · ')[0], c: +p.split(' · ')[1].split(' ')[0], r: p.split('<li>').slice(1) })); const ids = x => x.r.map(r => r.split('/files/')[1].split('\\\"')[0]); const at = n => g.find(x => x.n === n); const mine = String(Math.max(...g.flatMap(x => x.r.filter(r => r.includes('>29 Quillon Court')).map(r => +r.split('/files/')[1].split('\\\"')[0])))); const P = at('Priya Natarajan'), O = at('Owen Brandt'), L = at('Lucia Ferreira'); process.exit(g.every((x, i) => x.c === x.r.filter(r => r.includes('\\\"at-risk\\\"')).length && (!i || g[i - 1].c >= x.c)) && new Set(g.map(x => x.n)).size === g.length && g[0] === P && g[1] === O && ids(P).slice(0, 3) + '' === '1006,1007,1001' && P.r[0].includes('Next: Call the association for the estoppel letter') && ids(O)[0] === '1008' && ids(O).includes(mine) && ids(L) + '' === '1005,1004,1003' && g.filter(x => ids(x).includes(mine)).length === 1 && !/files\\\\/10(09|10)\\\"/.test(b) ? 0 : 1); });\"",
+      "timeoutSeconds": 60
+    },
+    {
+      "kind": "browser",
+      "name": "switch back to the ranked list",
+      "action": "click",
+      "role": "link",
+      "text": "Ranked"
+    },
+    {
+      "kind": "browser",
+      "name": "the ranked list is as before",
+      "action": "expectText",
+      "text": "Show all",
+      "exact": false
+    }
+  ]
+}
