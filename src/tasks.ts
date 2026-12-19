@@ -2,6 +2,7 @@ import type { File, StatusId } from './files.ts';
 import { type Requirement, sameRequirement } from './read/commitment.ts';
 import type { PayoffLetter } from './read/payoff.ts';
 import type { Estoppel, Every } from './read/estoppel.ts';
+import type { TaxBill } from './read/tax-bill.ts';
 
 export const owners = { seller: 'Seller', buyer: 'Buyer', lender: 'Lender', title: 'Title company' } as const;
 export type Owner = keyof typeof owners;
@@ -11,6 +12,9 @@ export type ConfirmedPayoff = { amount: number; goodThrough: string; perDiem: nu
 
 /** A payoff task's letter as read, with its text, and the values once the closer confirms them. */
 export type Payoff = { letter: PayoffLetter; text: string; confirmed?: ConfirmedPayoff };
+
+/** A property tax task's bill as read, and once the closer confirms it the annual tax, tax year and whether it is paid, naming those the closer changed. */
+export type TaxBillRecord = { bill: TaxBill; confirmed?: { amount: number; year: number; paid: boolean; corrected: ('amount' | 'year' | 'paid')[] } };
 
 
 /** The days between a good-through date (YYYY-MM-DD) and the file's closing; 0 or less when it holds through closing. */
@@ -31,8 +35,8 @@ export type Role = keyof typeof roles;
 /** One association's estoppel on an HOA task: what it says, its role (from the estoppel where it says so, else chosen on confirming), and once confirmed the checked values, naming those the person changed. */
 export type EstoppelRecord = { read: Estoppel; role?: Role; confirmed?: EstoppelValues & { corrected: (keyof EstoppelValues)[] } };
 
-/** A requirement on a file: due on a day (YYYY-MM-DD) before closing, open until marked done. Only a payoff task carries a payoff; an HOA task holds one estoppel record per association, in the order added. `requestedOn` is the day (YYYY-MM-DD) a person marked its request as sent. */
-export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; estoppels?: EstoppelRecord[]; requestedOn?: string };
+/** A requirement on a file: due on a day (YYYY-MM-DD) before closing, open until marked done. Only a payoff task carries a payoff, and only a property tax task a tax bill; an HOA task holds one estoppel record per association, in the order added. `requestedOn` is the day (YYYY-MM-DD) a person marked its request as sent. */
+export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; taxBill?: TaxBillRecord; estoppels?: EstoppelRecord[]; requestedOn?: string };
 
 /** A record's values as they stand: the confirmed ones, else what the estoppel says. */
 export const estoppelValues = (record: EstoppelRecord): { [K in keyof EstoppelValues]: EstoppelValues[K] | null } =>

@@ -48,7 +48,7 @@ test('unit:features — each listed feature\'s routes answer through npm start',
     let ready = null;
     for (let tries = 0; !ready && tries < 100; tries++) ready = await fetch(origin).catch(() => new Promise<null>(resolve => setTimeout(resolve, 100, null)));
     assert.ok(ready, 'the server answers');
-    // The sample commitment gives file 1004 an HOA task (1) and a payoff task (2), which the payoff and estoppel examples use.
+    // The sample commitment gives file 1004 an HOA task (1), a payoff task (2) and a property tax task (4), which the payoff, estoppel and tax bill examples use.
     assert.equal((await send('POST', '/files/1004/commitment')).status, 303);
 
     // A share link's token is random, so its example is the one file 1001's page offers.

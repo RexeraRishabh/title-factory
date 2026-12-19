@@ -1,12 +1,13 @@
 {
   "id": "settlement-draft",
-  "title": "The settlement statement draft sums confirmed payoffs, HOA charges, tax proration and fees, each naming its source",
-  "description": "A closer opens a file from the sample contract (closing Jan 22, 2027) and first opens the draft, which says its totals are incomplete and wait on the title commitment, then adds the sample commitment. The settlement statement draft shows the payoff and HOA lines as waiting on the payoff letter and the HOA estoppel, with totals marked incomplete. The closer confirms the sample payoff letter and estoppel on their tasks. The draft then shows buyer and seller columns: the payoff with 7 days of per diem, the HOA dues prorated by day, the special assessment and transfer fee, the property tax prorated by day and the sample fees, each line naming its document and text, and the cash due from the buyer and net proceeds to the seller to the cent.",
+  "title": "The settlement statement draft sums confirmed payoffs, HOA charges, tax proration from the tax bill and fees, each naming its source",
+  "description": "A closer opens a file from the sample contract (closing Jan 22, 2027) and first opens the draft, which says its totals are incomplete and wait on the title commitment, then adds the sample commitment. The settlement statement draft shows the payoff, HOA and property tax lines as waiting on the payoff letter, the HOA estoppel and the tax bill, with totals marked incomplete. The closer confirms the sample payoff letter, estoppel and tax bill on their tasks. The draft then shows buyer and seller columns: the payoff with 7 days of per diem, the HOA dues prorated by day, the special assessment and transfer fee, the unpaid property tax from the tax bill prorated by day and the sample fees, each line naming its document and text, and the cash due from the buyer and net proceeds to the seller to the cent.",
   "feature": "Settlement draft",
   "tags": [
     "settlement",
     "payoff",
-    "estoppel"
+    "estoppel",
+    "tax"
   ],
   "target": "any",
   "required": true,
@@ -93,9 +94,15 @@
     },
     {
       "kind": "browser",
+      "name": "the property tax line waits on the tax bill instead of a number",
+      "action": "expectText",
+      "text": "Waiting on the tax bill"
+    },
+    {
+      "kind": "browser",
       "name": "the totals are marked incomplete and say what they wait on",
       "action": "expectText",
-      "text": "Totals are incomplete. Waiting on the payoff letter and the HOA estoppel."
+      "text": "Totals are incomplete. Waiting on the payoff letter, the HOA estoppel and the tax bill."
     },
     {
       "kind": "browser",
@@ -137,6 +144,20 @@
       "action": "click",
       "role": "button",
       "text": "Confirm as sub-association: Maple Street Commons Homeowners Association, Inc."
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample tax bill",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample tax bill"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm the tax bill as read: $4,380.00 for 2027, unpaid",
+      "action": "click",
+      "role": "button",
+      "text": "Confirm tax bill"
     },
     {
       "kind": "browser",
@@ -207,13 +228,13 @@
     },
     {
       "kind": "browser",
-      "name": "the property tax names its source",
+      "name": "the property tax names the tax bill and its text",
       "action": "expectText",
-      "text": "Sample fee schedule: “Property taxes: $4,380.00 a year, paid in arrears for the calendar year”"
+      "text": "Tax bill: “Total Annual Tax: $4,380.00”, “Payment Status: Unpaid”"
     },
     {
       "kind": "browser",
-      "name": "21 of 365 days of property tax",
+      "name": "unpaid, the seller owes 21 of 365 days of property tax",
       "action": "expectText",
       "text": "−$252.00"
     },

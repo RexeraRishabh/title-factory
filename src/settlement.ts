@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import type { File } from './files.ts';
 import { payoffShortfall, type Task } from './tasks.ts';
 
-/** The fixed sample fees and annual property tax every draft uses until real fee schedules and tax bills are on files. */
-type Fees = { document: string; tax: { annual: number; snippet: string }; fees: { label: string; buyer?: number; seller?: number; snippet: string }[] };
+/** The fixed sample fees every draft uses until real fee schedules are on files. */
+type Fees = { document: string; fees: { label: string; buyer?: number; seller?: number; snippet: string }[] };
 const sample: Fees = JSON.parse(readFileSync(new URL('../data/settlement-fees.json', import.meta.url), 'utf8'));
 
 /**
@@ -33,7 +33,7 @@ const quote = (source: string, corrected: boolean, shown: string) => !source ? `
 
 /**
  * The settlement statement draft for a file: every line from a value a person confirmed on its tasks, plus the
- * sample tax and fees; the cash due from the buyer and net proceeds to the seller to the cent; and the documents
+ * sample fees; the cash due from the buyer and net proceeds to the seller to the cent; and the documents
  * still waited on, which leave the totals incomplete. Until the commitment is read (no tasks) nobody knows what
  * payoffs or HOA charges there are, so the totals wait on it.
  */
@@ -69,8 +69,16 @@ export const draft = (file: File, tasks: Task[]): { lines: Line[]; buyer: number
     }
   }
 
-  const tax = prorate(sample.tax.annual, file.closingDate, 12).share;
-  lines.push({ label: 'Property tax, Jan 1 to closing', buyer: -tax, seller: -tax, document: sample.document, snippet: `“${sample.tax.snippet}”` });
+  // Unpaid, the seller owes the days from Jan 1 to closing and the buyer pays the bill later; paid for the year, the buyer owes the seller the days from closing to Dec 31.
+  for (const task of tasks.filter(task => task.kind === 'taxes')) {
+    const confirmed = task.taxBill?.confirmed;
+    if (!confirmed) { waiting('Property tax', 'the tax bill'); continue; }
+    const { bill } = task.taxBill!;
+    const { share } = prorate(confirmed.amount, file.closingDate, 12);
+    const snippet = `${quote(bill.amount.source, confirmed.corrected.includes('amount'), money(confirmed.amount))}, ${quote(bill.paid.source, confirmed.corrected.includes('paid'), confirmed.paid ? 'paid' : 'not paid')}`;
+    const owed = confirmed.paid ? (cents(confirmed.amount) - cents(share)) / 100 : -share;
+    lines.push({ label: confirmed.paid ? 'Property tax, closing to Dec 31' : 'Property tax, Jan 1 to closing', buyer: owed, seller: owed, document: 'Tax bill', snippet });
+  }
   for (const fee of sample.fees) lines.push({ label: fee.label, buyer: fee.buyer ?? null, seller: fee.seller === undefined ? null : -fee.seller, document: sample.document, snippet: `“${fee.snippet}”` });
 
   const total = (side: 'buyer' | 'seller') => lines.reduce((sum, line) => sum + cents(line[side] ?? 0), 0) / 100;
