@@ -110,7 +110,7 @@
       "name": "confirm the estoppel as read",
       "action": "click",
       "role": "button",
-      "text": "Confirm estoppel: Maple Street Commons Homeowners Association, Inc."
+      "text": "Confirm as sub-association: Maple Street Commons Homeowners Association, Inc."
     },
     {
       "kind": "browser",
