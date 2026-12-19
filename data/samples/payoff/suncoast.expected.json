@@ -1,1 +1,8 @@
-{ "amount": 96210.08, "goodThrough": "2027-01-29", "perDiem": 18.94, "loanNumber": "77-310045", "borrower": "Bayside Holdings LLC" }
+{
+  "amount": 96210.08, "goodThrough": "2027-01-29", "perDiem": 18.94, "loanNumber": "77-310045", "borrower": "Bayside Holdings LLC",
+  "lines": [
+    { "label": "Principal balance", "amount": 95118.40 },
+    { "label": "Accrued interest", "amount": 1016.68 },
+    { "label": "Release fee", "amount": 75.00 }
+  ]
+}

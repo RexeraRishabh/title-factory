@@ -9,7 +9,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
 4 0 obj
-<< /Length 570 >>
+<< /Length 616 >>
 stream
 BT /F1 10 Tf 72 730 Td 14 TL
 (Blue Ridge Community Bank) Tj T*
@@ -22,6 +22,7 @@ BT /F1 10 Tf 72 730 Td 14 TL
 (Property: 64 Quarry Hill Road, Asheville, NC 28804) Tj T*
 () Tj T*
 (Principal Balance: $61,480.25) Tj T*
+(Interest to January 8, 2027: $514.65) Tj T*
 (Payoff Amount: $62,044.90) Tj T*
 (Good Through: January 8, 2027) Tj T*
 () Tj T*
@@ -40,9 +41,9 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000212 00000 n 
-0000000833 00000 n 
+0000000878 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-959
+1004
 %%EOF

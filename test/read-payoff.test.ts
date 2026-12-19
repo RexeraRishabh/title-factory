@@ -8,7 +8,7 @@ import { payoffMatch, readPayoff } from '../src/read/payoff.ts';
 
 const sample = (name: string) => new URL(`../data/samples/payoff/${name}`, import.meta.url);
 const pdf = (name: string) => readFileSync(sample(`${name}.pdf`));
-type Values = { amount: number | null; goodThrough: string | null; perDiem: number | null; loanNumber: string | null; borrower: string | null };
+type Values = { amount: number | null; goodThrough: string | null; perDiem: number | null; loanNumber: string | null; borrower: string | null; lines: { label: string; amount: number }[] };
 const expected = (name: string): Values => JSON.parse(readFileSync(sample(`${name}.expected.json`), 'utf8'));
 const decode = (text: string) => text.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
 const payoffTitle = 'The seller&#39;s old mortgage must be paid off at closing';
@@ -84,13 +84,24 @@ const fact = (page: string, name: string) => decode(page.match(new RegExp(`<dt>$
 /** Every warning on the file page: the expiry is said once, on the payoff task. */
 const warnings = (page: string) => [...page.matchAll(/<p class="problem">(.*?)<\/p>/g)].map(match => decode(match[1]!));
 
-const values = (letter: ReturnType<typeof readPayoff>): Values => ({ amount: letter.amount.value, goodThrough: letter.goodThrough.value, perDiem: letter.perDiem.value, loanNumber: letter.loanNumber.value, borrower: letter.borrower.value });
+const values = (letter: ReturnType<typeof readPayoff>): Values => ({ amount: letter.amount.value, goodThrough: letter.goodThrough.value, perDiem: letter.perDiem.value, loanNumber: letter.loanNumber.value, borrower: letter.borrower.value, lines: letter.lines.map(({ label, amount }) => ({ label, amount })) });
+const cents = (amount: number) => Math.round(amount * 100);
+/** The itemized lines and the one sum line on a payoff task. */
+const itemized = (item: string) => ({
+  lines: [...item.matchAll(/<div class="payoff-line"><b>(.*?)<\/b><span>From the letter: “(.*?)”<\/span><\/div>/g)].map(match => ({ says: decode(match[1]!), source: decode(match[2]!) })),
+  sum: [...item.matchAll(/<p class="(problem|loan-match)">(The lines add up.*?)<\/p>/g)].map(match => ({ says: decode(match[2]!), warning: match[1] === 'problem' })),
+});
 
 test('unit:read-payoff — amount, good-through date, per diem, loan number and borrower of three differently-worded sample letters equal the checked-in values, each with the letter text it came from', async () => {
   const sources: Record<string, string[]> = {
     'first-federal': ['Total Payoff Amount: $187,436.52', 'Good Through Date: January 15, 2027', 'Per Diem Interest: $41.37', 'Loan Number: 0048-221976', 'Borrower: Harold Pruitt and June Pruitt'],
     suncoast: ['total amount required to pay this loan in full is $96,210.08', 'This figure is valid through 01/29/2027', 'After that date, interest accrues at $18.94 per day', 'Loan 77-310045', 'Re: Loan 77-310045, Bayside Holdings LLC'],
     ridgeline: ['Amount due to satisfy the mortgage ................... $254,880.00', 'Funds must be received on or before February 3, 2027', 'Daily interest (add for each day after): $52.10', 'Account: 5500917342', 'Customer: Coastal Pines Development LLC'],
+  };
+  const lineSources: Record<string, string[]> = {
+    'first-federal': ['Unpaid Principal Balance: $185,902.11', 'Interest Due: $1,241.10', 'Escrow Advance: $218.31', 'Recording Fee: $75.00'],
+    suncoast: ['principal balance is $95,118.40', 'accrued interest is $1,016.68', 'includes a $75.00 release fee'],
+    ridgeline: ['Principal ............................................ $251,300.00', 'Interest to February 3, 2027 ......................... $3,405.00', 'Fees and costs ....................................... $175.00'],
   };
   for (const name of Object.keys(sources)) {
     const text = await pdfText(pdf(name));
@@ -99,8 +110,10 @@ test('unit:read-payoff — amount, good-through date, per diem, loan number and 
     assert.ok(Object.values(want).every(value => value !== null), `${name} expects all five values`);
     assert.deepEqual(values(letter), want, name);
     assert.deepEqual([letter.amount.source, letter.goodThrough.source, letter.perDiem.source, letter.loanNumber.source, letter.borrower.source], sources[name], `${name}: each value quotes the letter`);
+    assert.deepEqual(letter.lines.map(line => line.source), lineSources[name], `${name}: each itemized line quotes the letter`);
+    assert.equal(letter.lines.reduce((sum, line) => sum + cents(line.amount), 0), cents(letter.amount.value!), `${name}: the lines add up to the total, to the cent`);
     const flat = text.replace(/\s+/g, ' ');
-    for (const read of Object.values(letter)) assert.ok(flat.includes(read.source), `${name}: ${JSON.stringify(read.source)} is the letter's own text`);
+    for (const read of [letter.amount, letter.goodThrough, letter.perDiem, letter.loanNumber, letter.borrower, ...letter.lines]) assert.ok(flat.includes(read.source), `${name}: ${JSON.stringify(read.source)} is the letter's own text`);
   }
 });
 
@@ -110,10 +123,13 @@ test('unit:read-payoff — a letter missing a value leaves that field empty inst
   assert.deepEqual([letter.loanNumber.source, letter.borrower.source], ['Loan: 31-008821', 'Borrower: Estate of Lucille Tran']);
   assert.deepEqual(letter.perDiem, { value: null, source: '' });
   assert.equal(letter.amount.source, 'Payoff Amount: $62,044.90', 'the principal balance is not taken for the payoff amount');
+  assert.deepEqual(letter.lines.map(line => line.source), ['Principal Balance: $61,480.25', 'Interest to January 8, 2027: $514.65']);
+  assert.equal(cents(letter.amount.value!) - letter.lines.reduce((sum, line) => sum + cents(line.amount), 0), 5000, 'this sample\'s lines come to $50.00 less than its total');
 
   const empty = { value: null, source: '' };
-  const none = { amount: empty, goodThrough: empty, perDiem: empty, loanNumber: empty, borrower: empty };
-  assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nStatement Date: December 15, 2026\nLate charge: $58.20\nPay this loan in full by wire.\nSeller: Walter Boyd'), none, 'other amounts, dates and names in a letter are not taken for the five values');
+  const none = { amount: empty, goodThrough: empty, perDiem: empty, loanNumber: empty, borrower: empty, lines: [] };
+  assert.deepEqual(readPayoff('Statement Date: December 15, 2026\nLate charge: $58.20\nPay this loan in full by wire.\nSeller: Walter Boyd'), none, 'other amounts, dates and names in a letter are not taken for the five values');
+  assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nPer Diem Interest: $41.37\nDaily interest (add for each day after): $52.10\nTotal Payoff Amount: $61,480.25\nA late charge of $58.20 applies if the January payment is not received.').lines.map(line => line.source), ['Principal Balance: $61,480.25'], 'the per diem, the daily interest, the total and a conditional late charge are not itemized lines');
   assert.deepEqual(readPayoff(''), none);
   for (const other of ['contract/linden-avenue', 'contract/harbor-court', 'commitment/maple-street', 'commitment/harbor-view']) assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL(`../data/samples/${other}.pdf`, import.meta.url)))), none, `${other} is not a payoff letter: its prices, dates, loans and names are not taken`);
 
@@ -121,6 +137,7 @@ test('unit:read-payoff — a letter missing a value leaves that field empty inst
   const bare = readPayoff((await pdfText(pdf('first-federal'))).replace(/^(Loan Number|Borrower):.*$/gm, ''));
   assert.deepEqual([bare.loanNumber, bare.borrower], [empty, empty]);
   assert.equal(bare.amount.value, 187436.52);
+  assert.equal(bare.lines.length, 4);
 
   // The payoff statement checked in as a document with no Schedule B-I is a fourth wording, with its total and per-day amount on neighbouring lines.
   assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL('../data/samples/commitment/no-requirements.pdf', import.meta.url)))), {
@@ -129,6 +146,11 @@ test('unit:read-payoff — a letter missing a value leaves that field empty inst
     perDiem: { value: 18.07, source: 'Each day after that date adds $18.07 in interest' },
     loanNumber: { value: '4400-118-2207', source: 'Loan Number: 4400-118-2207' },
     borrower: { value: 'Bayside Holdings LLC', source: 'Borrower: Bayside Holdings LLC' },
+    lines: [
+      { label: 'Unpaid principal balance', amount: 141206.18, source: '1. Unpaid principal balance: $141,206.18' },
+      { label: 'Interest through January 29, 2027', amount: 1012.44, source: '2. Interest through January 29, 2027: $1,012.44' },
+      { label: 'Recording and release fee', amount: 48.5, source: '3. Recording and release fee: $48.50' },
+    ],
   });
 });
 
@@ -194,6 +216,15 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
       perDiem: { value: '41.37', source: 'Per Diem Interest: $41.37' },
     });
     assert.deepEqual(read.notices, []);
+    const lines = [
+      { says: 'Unpaid Principal Balance: $185,902.11', source: 'Unpaid Principal Balance: $185,902.11' },
+      { says: 'Interest Due: $1,241.10', source: 'Interest Due: $1,241.10' },
+      { says: 'Escrow Advance: $218.31', source: 'Escrow Advance: $218.31' },
+      { says: 'Recording Fee: $75.00', source: 'Recording Fee: $75.00' },
+    ];
+    const addsUp = [{ says: 'The lines add up to the total.', warning: false }];
+    assert.deepEqual(itemized(read.item), { lines, sum: addsUp }, 'the itemized lines sit beside their letter text with one line saying they add up');
+    assert.ok(read.item.indexOf('name="amount"') < read.item.indexOf('payoff-line') && read.item.indexOf('payoff-line') < read.item.indexOf('name="goodThrough"'), 'the lines and their sum sit under the total');
     const identity = [
       { says: 'Loan number: 0048-221976', source: 'From the letter: “Loan Number: 0048-221976”' },
       { says: 'Borrower: Harold Pruitt and June Pruitt', source: 'From the letter: “Borrower: Harold Pruitt and June Pruitt”' },
@@ -213,6 +244,8 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
       { says: 'Per diem: $42.50', corrected: true, source: 'Per Diem Interest: $41.37' },
     ]);
     assert.equal(recorded.fields.amount, undefined, 'the confirm form is gone once confirmed');
+    assert.deepEqual(itemized(recorded.item), { lines, sum: addsUp }, 'the lines and their sum stay once confirmed');
+    assert.ok(recorded.item.indexOf('Payoff amount: ') < recorded.item.indexOf('payoff-line') && recorded.item.indexOf('payoff-line') < recorded.item.indexOf('Good through: '), 'under the recorded total');
     assert.deepEqual(recorded.identity, identity, 'the loan number and borrower stay once confirmed');
     assert.deepEqual(recorded.check, [{ says: matched, warning: false }]);
     assert.equal(fact(page, 'Payoff'), '$187,436.52 good through Jan 15, 2027, then $42.50 a day');
@@ -271,6 +304,12 @@ test('unit:read-payoff — a letter missing a value shows that field empty with 
       perDiem: { value: '', source: '' },
     });
     assert.deepEqual(missing.notices, ['We could not find the per diem in this letter. Type it below.']);
+    const off = 'The lines add up to $61,994.90, which is $50.00 off the stated total. Check the letter.';
+    assert.deepEqual(itemized(missing.item), {
+      lines: [{ says: 'Principal Balance: $61,480.25', source: 'Principal Balance: $61,480.25' }, { says: 'Interest to January 8, 2027: $514.65', source: 'Interest to January 8, 2027: $514.65' }],
+      sum: [{ says: off, warning: true }],
+    }, 'lines that do not add up say by how much, once, as a warning');
+    assert.equal(warnings((await get(file)).body).filter(warning => warning === off).length, 1, 'said once on the file page');
 
     // A confirm that leaves a value out, or is not a number or a day, records nothing.
     for (const fields of [{ amount: '62044.90', goodThrough: '2027-01-08', perDiem: '' }, { amount: '0', goodThrough: '2027-01-08', perDiem: '9' }, { amount: '62044.90', goodThrough: 'soon', perDiem: '9' }, { amount: 'lots', goodThrough: '2027-01-08', perDiem: '9' }, { amount: '62044.90', goodThrough: '2027-01-08', perDiem: '-1' }]) {
@@ -301,6 +340,15 @@ test('unit:read-payoff — a letter missing a value shows that field empty with 
     assert.deepEqual(wrong.fields, { amount: { value: '', source: '' }, goodThrough: { value: '', source: '' }, perDiem: { value: '', source: '' } });
     assert.deepEqual(wrong.notices, ['We could not find the loan number and the borrower in this letter. Check them against the file yourself.', 'We could not find the payoff amount, the good-through date and the per diem in this letter. Type them below.']);
     assert.deepEqual(wrong.identity, [], 'a letter with no loan number or borrower shows neither');
+    assert.deepEqual(itemized(wrong.item), { lines: [], sum: [] }, 'no lines, no sum line');
+
+    // A payoff letter with a total but no itemized lines shows no sum line rather than a claim either way.
+    const lineless = Buffer.from(readFileSync(sample('first-federal.pdf'), 'latin1').replace(/^\((Unpaid Principal Balance|Interest Due|Escrow Advance|Recording Fee):.*\n/gm, ''), 'latin1');
+    assert.equal((await post(`${task}/payoff`, { letter: lineless })).status, 303);
+    const totalOnly = payoffTask((await get(file)).body);
+    assert.equal(totalOnly.fields.amount && totalOnly.fields.amount.value, '187436.52');
+    assert.deepEqual(itemized(totalOnly.item), { lines: [], sum: [] });
+    assert.ok(!totalOnly.item.includes('add up'));
     assert.deepEqual(wrong.check, [{ says: 'This letter does not name First Federal Savings Bank of Ohio, the lender in the mortgage requirement. Check it is the right loan.', warning: true }], 'with no borrower, only the lender is checked');
 
     // Only a payoff task on a known file takes a letter.

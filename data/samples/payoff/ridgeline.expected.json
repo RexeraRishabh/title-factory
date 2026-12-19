@@ -1,1 +1,8 @@
-{ "amount": 254880, "goodThrough": "2027-02-03", "perDiem": 52.1, "loanNumber": "5500917342", "borrower": "Coastal Pines Development LLC" }
+{
+  "amount": 254880, "goodThrough": "2027-02-03", "perDiem": 52.1, "loanNumber": "5500917342", "borrower": "Coastal Pines Development LLC",
+  "lines": [
+    { "label": "Principal", "amount": 251300.00 },
+    { "label": "Interest to February 3, 2027", "amount": 3405.00 },
+    { "label": "Fees and costs", "amount": 175.00 }
+  ]
+}

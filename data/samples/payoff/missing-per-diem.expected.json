@@ -1,1 +1,7 @@
-{ "amount": 62044.9, "goodThrough": "2027-01-08", "perDiem": null, "loanNumber": "31-008821", "borrower": "Estate of Lucille Tran" }
+{
+  "amount": 62044.9, "goodThrough": "2027-01-08", "perDiem": null, "loanNumber": "31-008821", "borrower": "Estate of Lucille Tran",
+  "lines": [
+    { "label": "Principal Balance", "amount": 61480.25 },
+    { "label": "Interest to January 8, 2027", "amount": 514.65 }
+  ]
+}

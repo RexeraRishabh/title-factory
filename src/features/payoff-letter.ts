@@ -1,6 +1,6 @@
 import { type Feature, formOf, redirect, uploaded } from '../feature.ts';
 import { pdfText } from '../read/pdf.ts';
-import { payoffMatch, readPayoff } from '../read/payoff.ts';
+import { type PayoffLetter, payoffMatch, readPayoff } from '../read/payoff.ts';
 import { fileAt, tasks } from '../store.ts';
 import { type ConfirmedPayoff, type Payoff, payoffShortfall, type Task } from '../tasks.ts';
 import type { File } from '../files.ts';
@@ -23,6 +23,17 @@ const letterFor = (file: File, task: Task, { letter, text }: Payoff): string => 
     ...parts.filter(([name]) => letter[name].value !== null).map(([name, label]) => `<div class="loan-line"><b>${label}: ${escape(letter[name].value!)}</b><span>From the letter: “${escape(letter[name].source)}”</span></div>`),
     missing.length ? `<p class="notice">We could not find ${words(missing)} in this letter. Check ${missing.length > 1 ? 'them' : 'it'} against the file yourself.</p>` : '',
     check ? `<p class="${check.matches ? 'loan-match' : 'problem'}">${escape(check.says)}</p>` : '',
+  ].filter(Boolean).map(line => `${line}\n`).join('');
+};
+
+/** The letter's itemized lines beside the letter text they came from, then one line saying whether they add up to the stated total, to the cent. Nothing when the letter itemizes nothing; no sum line when it states no total. */
+const itemized = ({ lines, amount }: PayoffLetter): string => {
+  if (!lines.length) return '';
+  const sum = lines.reduce((cents, line) => cents + Math.round(line.amount * 100), 0);
+  const off = amount.value === null ? null : Math.abs(sum - Math.round(amount.value * 100));
+  return [
+    ...lines.map(line => `<div class="payoff-line"><b>${escape(line.label)}: ${money(line.amount)}</b><span>From the letter: “${escape(line.source)}”</span></div>`),
+    off === null ? '' : off === 0 ? '<p class="loan-match">The lines add up to the total.</p>' : `<p class="problem">The lines add up to ${money(sum / 100)}, which is ${money(off / 100)} off the stated total. Check the letter.</p>`,
   ].filter(Boolean).map(line => `${line}\n`).join('');
 };
 
@@ -63,8 +74,8 @@ export const payoffLetter: Feature = {
   /** Each confirmed payoff, among the facts at the top. */
   facts: ({ tasks }) => tasks.flatMap(task => task.payoff?.confirmed ?? []).map(payoff => ['Payoff', `${money(payoff.amount)} good through ${date(payoff.goodThrough)}, then ${money(payoff.perDiem)} a day`]),
   styles: `
-  .loan-line { margin: 8px 0 0; }
-  .loan-line span { display: block; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+  .loan-line, .payoff-line { margin: 8px 0 0; }
+  .loan-line span, .payoff-line span { display: block; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
   .loan-match { margin: 16px 0 0; }`,
   /** A payoff task's letter: its loan number, borrower and whether they match the file, then the values to check beside the letter's text, or the confirmed values, then the upload. */
   taskPart: ({ file, tasks, address }, task) => {
@@ -80,12 +91,12 @@ export const payoffLetter: Feature = {
     return `${task.payoff ? letterFor(file, task, task.payoff) : ''}${confirmed ? `${parts.map(([name, label]) => {
       const corrected = confirmed.corrected.includes(name);
       const source = quote(corrected ? 'The letter says' : 'From the letter', letter![name].source);
-      return `<div class="read"><b>${label}: ${shown[name]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${source && `<span>${source}</span>`}</div>`;
+      return `<div class="read"><b>${label}: ${shown[name]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${source && `<span>${source}</span>`}</div>${name === 'amount' ? `\n${itemized(letter!).trimEnd()}` : ''}`;
     }).join('\n')}
 ${expiry(file, confirmed)}` : letter ? `<form method="post" action="${at}/confirm">${missing.length ? `
 <p class="notice">We could not find ${words(missing)} in this letter. Type ${missing.length > 1 ? 'them' : 'it'} below.</p>` : ''}
 ${field('amount', 'Payoff amount ($)', 'type="number" min="0.01" step="0.01"')}
-${field('goodThrough', 'Good through', 'type="date"')}
+${itemized(letter)}${field('goodThrough', 'Good through', 'type="date"')}
 ${field('perDiem', 'Per diem ($ a day)', 'type="number" min="0" step="0.01"')}
 <p class="actions"><button>Confirm payoff</button></p>
 </form>
