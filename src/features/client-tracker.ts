@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { statuses, stepStates, type File } from '../files.ts';
-import { type Feature, html } from '../feature.ts';
+import { statuses, stepStates, today, type File } from '../files.ts';
+import { type Feature, html, redirect } from '../feature.ts';
 import { knownLien } from '../liens.ts';
 import { settledFiles, tasks } from '../store.ts';
 import type { Owner, Task } from '../tasks.ts';
@@ -63,13 +63,23 @@ const yours: Record<string, { explanation?: string; send: string }> = {
     send: 'Send the loan papers and closing instructions to the title company.' },
 };
 
-/** One of a party's open tasks as a plain sentence, then what it means and what to send. */
-const need = (task: Task): string => {
+/** One of a party's open tasks as a plain sentence, then what it means and what to send, then when they told us they sent it or a button to say so. */
+const need = (file: File, party: Party) => (task: Task): string => {
   const told = yours[task.kind];
   const lien = knownLien(task);
-  return `<li><span>${escape(task.title)} by ${date(task.due)}.</span>
+  const label = escape(task.title);
+  return `<li><span>${label} by ${date(task.due)}.</span>
 <p>${escape((lien && yourLiens[lien.name]) ?? told?.explanation ?? task.explanation)}</p>
-<p>${escape(told?.send ?? 'Send what this item asks for to the title company.')}</p></li>`;
+<p>${escape(told?.send ?? 'Send what this item asks for to the title company.')}</p>
+${task.sentOn ? `<p class="sent">You told us you sent this on ${date(task.sentOn)}.</p>`
+    : `<form method="post" action="/track/${tokenFor(file)}/tasks/${tasks.get(file.id)!.indexOf(task)}/sent?party=${party}"><button aria-label="I&#39;ve sent this: ${label}">I&#39;ve sent this</button></form>`}</li>`;
+};
+
+/** The file and party a status link names, when its token and party are real. */
+const linked = (token: string, party: string | null): { file: File; party: Party } | undefined => {
+  const id = [...tokens].find(([, each]) => each === token)?.[0];
+  const file = id === undefined ? undefined : settledFiles().find(file => file.id === id);
+  return file && party && Object.hasOwn(parties, party) ? { file, party: party as Party } : undefined;
 };
 
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
@@ -86,11 +96,11 @@ const trackerPage = (file: File, party: Party): string => {
 <p>Closing ${date(file.closingDate)}. ${current.meaning}</p>
 <h2>What we need from you</h2>
 ${theirs.length ? `<ul class="needs">
-${theirs.slice(0, 5).map(need).join('\n')}
+${theirs.slice(0, 5).map(need(file, party)).join('\n')}
 </ul>${theirs.length > 5 ? `
 <details><summary>Show ${theirs.length - 5} more</summary>
 <ul class="needs">
-${theirs.slice(5).map(need).join('\n')}
+${theirs.slice(5).map(need(file, party)).join('\n')}
 </ul>
 </details>` : ''}` : '<p>Nothing is needed from you right now.</p>'}
 <h2>Everyone else</h2>
@@ -106,13 +116,23 @@ export const clientTracker: Feature = {
   routes: [
     {
       method: 'GET', pattern: /^\/track\/([0-9a-f]{32})$/, example: `/track/${'0'.repeat(32)}`, handle: (request, response, match, query) => {
-        const party = query.get('party');
-        const id = [...tokens].find(([, token]) => token === match[1])?.[0];
-        const file = id === undefined ? undefined : settledFiles().find(file => file.id === id);
-        if (file && party && Object.hasOwn(parties, party)) html(response, 200, trackerPage(file, party as Party));
+        const link = linked(match[1]!, query.get('party'));
+        if (link) html(response, 200, trackerPage(link.file, link.party));
+      },
+    },
+    {
+      /** A party says they sent one of their own open items; the task stays open for the closer to confirm. */
+      method: 'POST', pattern: /^\/track\/([0-9a-f]{32})\/tasks\/(\d+)\/sent$/, example: `/track/${'0'.repeat(32)}/tasks/0/sent`, handle: (request, response, match, query) => {
+        const link = linked(match[1]!, query.get('party'));
+        const task = link && tasks.get(link.file.id)?.[Number(match[2])];
+        if (!task || task.owner !== link.party || task.done || task.sentOn) return;
+        task.sentOn = today();
+        redirect(response, `/track/${match[1]}?party=${link.party}`);
       },
     },
   ],
+  /** On an open task its owner marked as sent, who says so and when. */
+  taskPart: (_page, task) => task.sentOn && !task.done ? `<p class="sent">${holders[task.owner][0]!.toUpperCase()}${holders[task.owner].slice(1)} says they sent this on ${date(task.sentOn)}.</p>\n` : '',
   /** One read-only status link per party, to send them. */
   fileSection: ({ file }) => `<h2>Share status</h2>
 <p>Each link shows that party where the file stands and only what is needed from them.</p>
@@ -123,5 +143,7 @@ ${(Object.keys(parties) as Party[]).map(party => `<li><a href="/track/${tokenFor
   .for { margin: 0 0 4px; color: var(--quiet); }
   .share a { overflow-wrap: anywhere; }
   .needs li { margin-bottom: 12px; }
-  .needs li p { margin: 4px 0 0; }`,
+  .needs li p { margin: 4px 0 0; }
+  .needs form { margin: 8px 0 0; }
+  .sent { margin: 8px 0 0; font-weight: 600; }`,
 };

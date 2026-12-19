@@ -116,6 +116,8 @@ export const commitmentTasks: Feature = {
         const task = file && tasks.get(file.id)?.[Number(match[2])];
         if (!task) return;
         task.done = match[3] === 'done';
+        /** Reopened, the item asks its owner again. */
+        if (!task.done) delete task.sentOn;
         redirect(response, `/files/${match[1]}`);
       },
     },

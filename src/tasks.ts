@@ -35,8 +35,8 @@ export type Role = keyof typeof roles;
 /** One association's estoppel on an HOA task: what it says, its role (from the estoppel where it says so, else chosen on confirming), and once confirmed the checked values, naming those the person changed. */
 export type EstoppelRecord = { read: Estoppel; role?: Role; confirmed?: EstoppelValues & { corrected: (keyof EstoppelValues)[] } };
 
-/** A requirement on a file: due on a day (YYYY-MM-DD) before closing, open until marked done. Only a payoff task carries a payoff, and only a property tax task a tax bill; an HOA task holds one estoppel record per association, in the order added. `requestedOn` is the day (YYYY-MM-DD) a person marked its request as sent. */
-export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; taxBill?: TaxBillRecord; estoppels?: EstoppelRecord[]; requestedOn?: string };
+/** A requirement on a file: due on a day (YYYY-MM-DD) before closing, open until marked done. Only a payoff task carries a payoff, and only a property tax task a tax bill; an HOA task holds one estoppel record per association, in the order added. `requestedOn` is the day (YYYY-MM-DD) a person marked its request as sent; `sentOn` the day its owner said on their status page that they sent it. */
+export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; taxBill?: TaxBillRecord; estoppels?: EstoppelRecord[]; requestedOn?: string; sentOn?: string };
 
 /** A record's values as they stand: the confirmed ones, else what the estoppel says. */
 export const estoppelValues = (record: EstoppelRecord): { [K in keyof EstoppelValues]: EstoppelValues[K] | null } =>
