@@ -30,8 +30,39 @@ const tokenFor = (file: File): string => {
   return tokens.get(file.id)!;
 };
 
-/** One of a party's open tasks as a plain sentence. */
-const need = (task: Task): string => `<li>${escape(task.title)} by ${date(task.due)}.</li>`;
+/**
+ * What each kind of task a party owns means, said to that party, and the one thing they send and to whom.
+ * Without its own wording here a task keeps its explanation, which then names no party.
+ */
+const yours: Record<string, { explanation?: string; send: string }> = {
+  judgment: { explanation: 'A court has ordered you to pay a debt, and that debt attaches to the home. It must be paid, usually from the sale money, before the home can change hands.',
+    send: 'Send any papers you have about the judgment, such as a payoff letter or proof it was paid, to the title company.' },
+  lien: { send: 'Send any papers you have about the lien, such as a payoff letter or a recorded release, to the title company.' },
+  name: { explanation: 'The public records show your name in more than one way. You sign a sworn statement saying whether the names are the same person, so we know which records apply to this sale.',
+    send: 'Send the signed sworn statement about your name to the title company.' },
+  authority: { explanation: 'You are selling through a company or trust, not as a person. We need its papers showing it can sell the home and who is allowed to sign for it.',
+    send: 'Send the papers that show who may sign for your company or trust, such as its operating agreement or trust certificate, to the title company.' },
+  payoff: { explanation: 'You still owe money on a loan secured by the home. We get the payoff amount from your lender and pay it from the sale money, so the loan is cleared at closing.',
+    send: 'Send your mortgage lender\'s name and your loan number to the title company.' },
+  deed: { explanation: 'The deed is the paper that transfers your ownership of the home. You sign it at closing and we record it with the county.',
+    send: 'Send a copy of your photo ID to the title company so the deed is prepared in your exact name.' },
+  taxes: { explanation: 'Unpaid property taxes stay with the home, not the owner. Taxes due now must be paid at or before closing.',
+    send: 'Send your latest property tax bill, or a receipt if you have already paid it, to the title company.' },
+  affidavit: { explanation: 'You confirm in writing that no one else lives in or claims the home and that no work on it is unpaid. This protects the sale from claims that are not yet in the records.',
+    send: 'Send the signed affidavit to the title company.' },
+  price: { explanation: 'The policy can only be issued once the home is paid for. Your money and loan funds must reach us before closing.',
+    send: 'Send your closing funds by wire to the title company, after calling us to confirm the wiring details.' },
+  'new-mortgage': { explanation: 'You take the home as security for the new loan. You send the loan papers, they are signed at closing, and we record them.',
+    send: 'Send the loan papers and closing instructions to the title company.' },
+};
+
+/** One of a party's open tasks as a plain sentence, then what it means and what to send. */
+const need = (task: Task): string => {
+  const told = yours[task.kind];
+  return `<li><span>${escape(task.title)} by ${date(task.due)}.</span>
+<p>${escape(told?.explanation ?? task.explanation)}</p>
+<p>${escape(told?.send ?? 'Send what this item asks for to the title company.')}</p></li>`;
+};
 
 const stateWords = { done: 'done', current: 'now', upcoming: 'upcoming' };
 
@@ -46,11 +77,11 @@ const trackerPage = (file: File, party: Party): string => {
 <h1>${escape(file.property)}</h1>
 <p>Closing ${date(file.closingDate)}. ${current.meaning}</p>
 <h2>What we need from you</h2>
-${theirs.length ? `<ul>
+${theirs.length ? `<ul class="needs">
 ${theirs.slice(0, 5).map(need).join('\n')}
 </ul>${theirs.length > 5 ? `
 <details><summary>Show ${theirs.length - 5} more</summary>
-<ul>
+<ul class="needs">
 ${theirs.slice(5).map(need).join('\n')}
 </ul>
 </details>` : ''}` : '<p>Nothing is needed from you right now.</p>'}
@@ -82,5 +113,7 @@ ${(Object.keys(parties) as Party[]).map(party => `<li><a href="/track/${tokenFor
 </ul>`,
   styles: `
   .for { margin: 0 0 4px; color: var(--quiet); }
-  .share a { overflow-wrap: anywhere; }`,
+  .share a { overflow-wrap: anywhere; }
+  .needs li { margin-bottom: 12px; }
+  .needs li p { margin: 4px 0 0; }`,
 };

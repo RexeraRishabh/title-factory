@@ -57,6 +57,12 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       seller: '1 item is still open with the buyer, 1 with the lender and 2 with the title company.',
     };
     const titleTitles = ['The title insurance fees must be paid', 'The homeowners association must confirm what is owed'];
+    // A sentence from each party's explanations and what they are asked to send.
+    const told = {
+      buyer: ['Your money and loan funds must reach us before closing.', 'Send your closing funds by wire to the title company'],
+      lender: ['You take the home as security for the new loan.', 'Send the loan papers and closing instructions to the title company.'],
+      seller: ['You still owe money on a loan secured by the home.', 'Send your mortgage lender&#39;s name and your loan number to the title company.', 'You sign it at closing and we record it with the county.'],
+    };
 
     for (const [party, { href }] of Object.entries(shared)) {
       const { status, body } = await app.get(href);
@@ -74,12 +80,23 @@ test('unit:tracker — each party\'s page shows only its own open tasks, never a
       for (const title of sellerTitles) assert.equal(body.includes(title), party === 'seller', `${party} ${party === 'seller' ? 'sees' : 'does not see'} ${title}`);
       for (const title of titleTitles) assert.ok(!body.includes(title), `${party} does not see ${title}`);
       for (const [owner, title] of Object.entries(titles)) assert.equal(body.includes(title), owner === party, `${party} ${owner === party ? 'sees' : 'does not see'} ${title}`);
+      // Under each item: what it means and what to send, said to this party, and only this party's.
+      for (const [owner, lines] of Object.entries(told)) for (const line of lines) assert.equal(body.includes(line), owner === party, `${party} ${owner === party ? 'is' : 'is not'} told: ${line}`);
+      const needs = body.split('What we need from you')[1]!.split('<h2>')[0]!;
+      const items = needs.match(/<li>[\s\S]*?<\/li>/g) ?? [];
+      assert.equal(items.length, party === 'agent' ? 0 : party === 'seller' ? 6 : 1, `${party} has one item per open task`);
+      for (const item of items) {
+        const [, explanation, send] = item.match(/^<li><span>[^<]+<\/span>\n<p>([^<]+)<\/p>\n<p>([^<]+)<\/p><\/li>$/) ?? [];
+        assert.ok(explanation && send, `${party} item has a title, an explanation and what to send: ${item}`);
+        assert.match(send, /^Send .+ to the title company\b/, `${party} is told what to send and to whom`);
+        assert.doesNotMatch(`${explanation} ${send}`, new RegExp(`\\bthe ${party}\\b`, 'i'), `${party} is spoken to, not about`);
+      }
     }
     // The seller's six tasks show five, and the sixth behind a count that expands, with no button or link.
     const sellerPage = (await app.get(shared.seller!.href)).body;
     const [first, rest] = sellerPage.split('<details>');
     assert.equal(first!.split('What we need from you')[1]!.match(/<li>/g)!.length, 5, 'the seller sees five tasks at first');
-    assert.match(rest!, /^<summary>Show 1 more<\/summary>\n<ul>\n<li>[^<]+<\/li>\n<\/ul>\n<\/details>/, 'the sixth is behind Show 1 more');
+    assert.match(rest!, /^<summary>Show 1 more<\/summary>\n<ul class="needs">\n<li><span>[^<]+<\/span>\n<p>[^<]+<\/p>\n<p>[^<]+<\/p><\/li>\n<\/ul>\n<\/details>/, 'the sixth is behind Show 1 more');
     assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /<details>/, 'a short list has nothing to expand');
     assert.match((await app.get(shared.agent!.href)).body, /Nothing is needed from you right now\./);
     assert.doesNotMatch((await app.get(shared.buyer!.href)).body, /Nothing is needed from you/);
@@ -122,7 +139,7 @@ test('unit:tracker — a file without a commitment says so, and only a file with
       assert.ok(!body.includes('Property taxes'), `${party} does not see the seller's task`);
     }
     const seller = (await app.get(open.seller!.href)).body;
-    assert.match(seller, /<li>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/li>/);
+    assert.match(seller, /<li><span>Property taxes that are due must be paid by [A-Z][a-z]{2} \d{1,2}, \d{4}\.<\/span>\n<p>Unpaid property taxes stay with the home, not the owner\. [^<]+<\/p>\n<p>Send your latest property tax bill[^<]* to the title company\.<\/p><\/li>/);
     assert.match(seller, /Nothing is open with anyone else\./);
     assert.doesNotMatch(seller, /Everything on this file is done|still open with/);
     // A closed file with no tasks on record is past its commitment: it says everything is done, not that it waits.
