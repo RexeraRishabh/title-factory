@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { statuses, stepStates, type File } from '../files.ts';
 import { type Feature, html } from '../feature.ts';
+import { knownLien } from '../liens.ts';
 import { settledFiles, tasks } from '../store.ts';
 import type { Owner, Task } from '../tasks.ts';
 import { date, escape, layout } from '../pages/layout.ts';
@@ -30,14 +31,20 @@ const tokenFor = (file: File): string => {
   return tokens.get(file.id)!;
 };
 
-/**
- * What each kind of task a party owns means, said to that party, and the one thing they send and to whom.
- * Without its own wording here a task keeps its explanation, which then names no party.
- */
+/** What each kind of lien means, said to the seller who owes it, by the lien lookup's kind name. */
+const yourLiens: Record<string, string> = {
+  'money judgment': 'A court has ordered you to pay a debt, and that debt attaches to the home. It must be paid, usually from the sale money, before the home can change hands.',
+  'HOA assessment lien': 'Your homeowners association says dues or assessments went unpaid and filed a claim against the home. The claim stays with the home until it is paid and released.',
+  'tax lien': 'A government agency says you owe unpaid taxes and filed a claim against everything you own, this home included. It must be paid and released before the home can change hands.',
+  "mechanic's lien": 'A contractor or supplier says they were not paid for work or materials on your home and filed a claim against it. The claim stays with the home until it is paid and released.',
+};
+
+/** What each kind of task a party owns means, said to that party, and the one thing they send and to whom. */
 const yours: Record<string, { explanation?: string; send: string }> = {
   judgment: { explanation: 'A court has ordered you to pay a debt, and that debt attaches to the home. It must be paid, usually from the sale money, before the home can change hands.',
     send: 'Send any papers you have about the judgment, such as a payoff letter or proof it was paid, to the title company.' },
-  lien: { send: 'Send any papers you have about the lien, such as a payoff letter or a recorded release, to the title company.' },
+  lien: { explanation: 'Someone has filed a claim against your home for money they say they are owed. It must be paid or settled and a release recorded before the home can change hands.',
+    send: 'Send any papers you have about the lien, such as a payoff letter or a recorded release, to the title company.' },
   name: { explanation: 'The public records show your name in more than one way. You sign a sworn statement saying whether the names are the same person, so we know which records apply to this sale.',
     send: 'Send the signed sworn statement about your name to the title company.' },
   authority: { explanation: 'You are selling through a company or trust, not as a person. We need its papers showing it can sell the home and who is allowed to sign for it.',
@@ -46,7 +53,7 @@ const yours: Record<string, { explanation?: string; send: string }> = {
     send: 'Send your mortgage lender\'s name and your loan number to the title company.' },
   deed: { explanation: 'The deed is the paper that transfers your ownership of the home. You sign it at closing and we record it with the county.',
     send: 'Send a copy of your photo ID to the title company so the deed is prepared in your exact name.' },
-  taxes: { explanation: 'Unpaid property taxes stay with the home, not the owner. Taxes due now must be paid at or before closing.',
+  taxes: { explanation: 'Unpaid property taxes stay with the home even after you sell it. Taxes due now must be paid at or before closing.',
     send: 'Send your latest property tax bill, or a receipt if you have already paid it, to the title company.' },
   affidavit: { explanation: 'You confirm in writing that no one else lives in or claims the home and that no work on it is unpaid. This protects the sale from claims that are not yet in the records.',
     send: 'Send the signed affidavit to the title company.' },
@@ -59,8 +66,9 @@ const yours: Record<string, { explanation?: string; send: string }> = {
 /** One of a party's open tasks as a plain sentence, then what it means and what to send. */
 const need = (task: Task): string => {
   const told = yours[task.kind];
+  const lien = knownLien(task);
   return `<li><span>${escape(task.title)} by ${date(task.due)}.</span>
-<p>${escape(told?.explanation ?? task.explanation)}</p>
+<p>${escape((lien && yourLiens[lien.name]) ?? told?.explanation ?? task.explanation)}</p>
 <p>${escape(told?.send ?? 'Send what this item asks for to the title company.')}</p></li>`;
 };
 

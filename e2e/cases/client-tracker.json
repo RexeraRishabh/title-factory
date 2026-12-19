@@ -129,7 +129,7 @@
       "kind": "browser",
       "name": "the seller is told what the task means",
       "action": "expectText",
-      "text": "Unpaid property taxes stay with the home, not the owner. Taxes due now must be paid at or before closing."
+      "text": "Unpaid property taxes stay with the home even after you sell it. Taxes due now must be paid at or before closing."
     },
     {
       "kind": "browser",
