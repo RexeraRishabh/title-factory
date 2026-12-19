@@ -1,7 +1,7 @@
 {
   "id": "clear-to-close",
   "title": "A file moves to Clear to close when its last requirement is done",
-  "description": "A file that is clearing issues shows how many things still block closing, each as a plain-English line. Marking the last one done moves the file to Clear to close and the page says nothing is blocking it; reopening a task moves it back and lists the blocker again. The file list shows the new status both times.",
+  "description": "A new file from the sample contract, once the sample commitment is added, is clearing issues and shows how many things still block closing, each as a plain-English line. Marking the last one done moves the file to Clear to close and the page says nothing is blocking it; reopening a task moves it back and lists the blocker again. The file list shows the new status both times.",
   "feature": "Clear to close",
   "tags": [
     "tasks",
@@ -13,16 +13,30 @@
   "steps": [
     {
       "kind": "browser",
-      "name": "open a file that is clearing issues",
+      "name": "start a new file",
       "action": "open",
-      "path": "/files/1007"
+      "path": "/files/new"
     },
     {
       "kind": "browser",
-      "name": "the file is clearing issues",
-      "action": "expectText",
-      "text": "Clearing issues — now",
-      "exact": false
+      "name": "read the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "name the property so this run finds its own file",
+      "action": "fill",
+      "label": "Property address",
+      "value": "1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
     },
     {
       "kind": "browser",
@@ -30,6 +44,13 @@
       "action": "click",
       "role": "button",
       "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "the file is clearing issues",
+      "action": "expectText",
+      "text": "Clearing issues — now",
+      "exact": false
     },
     {
       "kind": "browser",
@@ -143,8 +164,8 @@
     },
     {
       "kind": "command",
-      "name": "the file list shows the file as Clear to close",
-      "run": "node -e \"fetch(new URL('/', process.env.TARGET_URL)).then(r => r.text()).then(body => process.exit(/>5810 Old Quarry Road, Franklin, TN 37064<\\/a><span>[^<]* · Clear to close<\\/span>/.test(body) ? 0 : 1))\"",
+      "name": "the file list shows this file as Clear to close",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clear to close') ? 0 : 1); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -177,8 +198,8 @@
     },
     {
       "kind": "command",
-      "name": "the file list shows the file as Clearing issues again",
-      "run": "node -e \"fetch(new URL('/', process.env.TARGET_URL)).then(r => r.text()).then(body => process.exit(/>5810 Old Quarry Road, Franklin, TN 37064<\\/a><span>[^<]* · Clearing issues<\\/span>/.test(body) ? 0 : 1))\"",
+      "name": "the file list shows this file as Clearing issues again",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues') ? 0 : 1); })\"",
       "timeoutSeconds": 60
     }
   ]

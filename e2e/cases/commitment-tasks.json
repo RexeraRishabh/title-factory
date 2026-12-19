@@ -1,7 +1,7 @@
 {
   "id": "commitment-tasks",
   "title": "A title commitment becomes plain-English tasks on the file page",
-  "description": "On a file page a closer adds the sample title commitment and sees one task per Schedule B-I requirement, each with a plain-English title and explanation, an owner, a due date before closing and the original wording. Open tasks come first as what is blocking, five at a time, with the next step marked; marking a task done moves it under Done and reopening brings it back.",
+  "description": "On a new file from the sample contract a closer adds the sample title commitment and sees one task per Schedule B-I requirement, each with a plain-English title and explanation, an owner, a due date before closing and the original wording. Open tasks come first as what is blocking, five at a time, with the next step marked; marking a task done moves it under Done and reopening brings it back.",
   "feature": "Commitment tasks",
   "tags": [
     "commitment",
@@ -13,9 +13,23 @@
   "steps": [
     {
       "kind": "browser",
-      "name": "open a file",
+      "name": "start a new file",
       "action": "open",
-      "path": "/files/1001"
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "read the sample contract",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
     },
     {
       "kind": "browser",

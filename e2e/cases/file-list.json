@@ -25,6 +25,13 @@
     },
     {
       "kind": "browser",
+      "name": "open every file, wherever other files put this one",
+      "action": "click",
+      "text": "Show all",
+      "exact": false
+    },
+    {
+      "kind": "browser",
       "name": "a file shows its status",
       "action": "expectText",
       "text": "· Clearing issues",
