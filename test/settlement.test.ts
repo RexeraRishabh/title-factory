@@ -92,3 +92,13 @@ test('unit:settlement — a payoff or estoppel not yet confirmed is waited on, a
   delete tasks.find(task => task.kind === 'hoa')!.estoppels;
   assert.deepEqual(draft(linden, tasks).waiting, ['the payoff letter', 'the HOA estoppel']);
 });
+
+test('unit:settlement — with no commitment read the totals are incomplete, waiting on the title commitment', async () => {
+  const { lines, waiting } = draft(linden, []);
+  assert.deepEqual(waiting, ['the title commitment']);
+  assert.equal(lines.find(each => each.waiting), undefined, 'no line of its own: only the totals wait');
+  const tasks = await sampleFile(linden);
+  tasks.find(task => task.kind === 'payoff')!.payoff!.confirmed = { amount: 187436.52, goodThrough: '2027-01-15', perDiem: 41.37, corrected: [] };
+  tasks.find(task => task.kind === 'hoa')!.estoppels![0]!.confirmed = { association: 'Maple Street Commons Homeowners Association, Inc.', dues: 285, duesEvery: 'month', specialAssessment: 4200, transferFee: 350, corrected: [] };
+  assert.deepEqual(draft(linden, tasks).waiting, [], 'a read commitment with everything confirmed waits on nothing');
+});
