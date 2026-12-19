@@ -13,13 +13,16 @@ export type ConfirmedPayoff = { amount: number; goodThrough: string; perDiem: nu
 export type Payoff = { letter: PayoffLetter; confirmed?: ConfirmedPayoff };
 
 
+/** The days between a good-through date (YYYY-MM-DD) and the file's closing; 0 or less when it holds through closing. */
+export const daysShort = (file: File, goodThrough: string): number => Math.round((Date.parse(`${file.closingDate}T00:00:00Z`) - Date.parse(`${goodThrough}T00:00:00Z`)) / (24 * 60 * 60 * 1000));
+
 /** How far a confirmed payoff falls short of closing: the days between its good-through date and closing, and what they add at the per diem. Nothing when it holds through closing. */
 export const payoffShortfall = (file: File, payoff: ConfirmedPayoff): { days: number; cost: number } | undefined => {
-  const days = Math.round((Date.parse(`${file.closingDate}T00:00:00Z`) - Date.parse(`${payoff.goodThrough}T00:00:00Z`)) / (24 * 60 * 60 * 1000));
+  const days = daysShort(file, payoff.goodThrough);
   return days > 0 ? { days, cost: Math.round(days * payoff.perDiem * 100) / 100 } : undefined;
 };
-/** The amounts a person confirmed from one estoppel, in dollars and cents. */
-export type EstoppelValues = { association: string; dues: number; duesEvery: Every; specialAssessment: number; transferFee: number };
+/** The values a person confirmed from one estoppel: amounts in dollars and cents, and the last day they hold (YYYY-MM-DD). */
+export type EstoppelValues = { association: string; dues: number; duesEvery: Every; specialAssessment: number; transferFee: number; goodThrough: string };
 
 /** Whether an association is the master association or a sub-association under it. */
 export const roles = { master: 'Master association', sub: 'Sub-association' } as const;
@@ -33,7 +36,7 @@ export type Task = Requirement & { due: string; done: boolean; payoff?: Payoff; 
 
 /** A record's values as they stand: the confirmed ones, else what the estoppel says. */
 export const estoppelValues = (record: EstoppelRecord): { [K in keyof EstoppelValues]: EstoppelValues[K] | null } =>
-  record.confirmed ?? { association: record.read.association.value, dues: record.read.dues.value, duesEvery: record.read.duesEvery.value, specialAssessment: record.read.specialAssessment.value, transferFee: record.read.transferFee.value };
+  record.confirmed ?? { association: record.read.association.value, dues: record.read.dues.value, duesEvery: record.read.duesEvery.value, specialAssessment: record.read.specialAssessment.value, transferFee: record.read.transferFee.value, goodThrough: record.read.goodThrough.value };
 
 const months = { month: 1, quarter: 3, year: 12 } as const;
 const cents = (amount: number) => Math.round(amount * 100) / 100;

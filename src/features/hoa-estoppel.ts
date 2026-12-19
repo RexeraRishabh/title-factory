@@ -3,13 +3,20 @@ import { type Feature, formOf, redirect } from '../feature.ts';
 import { pdfText } from '../read/pdf.ts';
 import { everies, readEstoppel } from '../read/estoppel.ts';
 import { fileAt, tasks } from '../store.ts';
-import { type EstoppelRecord, estoppelValues, hoaTotals, type Role, roles, type Task } from '../tasks.ts';
-import { escape, list as words, money } from '../pages/layout.ts';
+import { daysShort, type EstoppelRecord, estoppelValues, hoaTotals, type Role, roles, type Task } from '../tasks.ts';
+import type { File } from '../files.ts';
+import { date, escape, list as words, money } from '../pages/layout.ts';
 
 /** The sample estoppels a closer can try: the neighbourhood association's, and its master association's. */
 const sampleEstoppels = { sub: new URL('../../data/samples/estoppel/maple-commons.pdf', import.meta.url), master: new URL('../../data/samples/estoppel/olentangy-master.pdf', import.meta.url) };
 
 const named = (record: EstoppelRecord) => estoppelValues(record).association ?? 'Association not named';
+
+/** Said once, on a confirmed estoppel's record, when its figures run out before closing. */
+const expiry = (file: File, goodThrough: string): string => {
+  const days = daysShort(file, goodThrough);
+  return days > 0 ? `<p class="problem">This estoppel expires ${days} ${days === 1 ? 'day' : 'days'} before closing. Order a new estoppel from the association.</p>\n` : '';
+};
 
 /** The HOA task a request's address names, with the file's address. */
 const hoaTask = (match: RegExpMatchArray): { task?: Task; address: string } => {
@@ -48,11 +55,11 @@ export const hoaEstoppel: Feature = {
         const form = await formOf(request);
         const text = (name: string) => String(form.get(name) ?? '').trim();
         const amount = (name: string) => text(name) !== '' && Number(text(name)) >= 0 ? Math.round(Number(text(name)) * 100) / 100 : null;
-        const [association, duesEvery, dues, specialAssessment, transferFee] = [text('association'), everies.find(every => every === text('duesEvery')), amount('dues'), amount('specialAssessment'), amount('transferFee')];
+        const [association, duesEvery, dues, specialAssessment, transferFee, goodThrough] = [text('association'), everies.find(every => every === text('duesEvery')), amount('dues'), amount('specialAssessment'), amount('transferFee'), text('goodThrough')];
         const role = text('role') in roles ? text('role') as Role : record.role;
-        if (association && duesEvery && dues !== null && specialAssessment !== null && transferFee !== null && role) {
+        if (association && duesEvery && dues !== null && specialAssessment !== null && transferFee !== null && /^\d{4}-\d\d-\d\d$/.test(goodThrough) && role) {
           record.role = role;
-          const checked = { association, dues, duesEvery, specialAssessment, transferFee };
+          const checked = { association, dues, duesEvery, specialAssessment, transferFee, goodThrough };
           record.confirmed = { ...checked, corrected: (Object.keys(checked) as (keyof typeof checked)[]).filter(name => checked[name] !== record.read[name].value) };
         }
         redirect(response, address);
@@ -67,11 +74,11 @@ export const hoaEstoppel: Feature = {
   fileSection: ({ tasks }) => tasks.flatMap(task => task.estoppels ?? []).filter(record => estoppelValues(record).specialAssessment)
     .map(record => `<p class="problem">${escape(named(record))} has a ${money(estoppelValues(record).specialAssessment!)} special assessment on this home. Agree who pays it before closing.</p>\n`).join(''),
   /** An HOA task's estoppels: one record per association, a form to check until confirmed, then the upload for the next one. */
-  taskPart: ({ tasks, address }, task) => {
+  taskPart: ({ file, tasks, address }, task) => {
     if (task.kind !== 'hoa') return '';
     const at = `${address}/tasks/${tasks.indexOf(task)}`;
     const records = task.estoppels ?? [];
-    const fields = [['association', 'Association', 'the association name'], ['dues', 'Regular dues', 'the regular dues'], ['duesEvery', 'How often', 'how often dues are paid'], ['specialAssessment', 'Special assessment', 'the special assessment'], ['transferFee', 'Transfer fee', 'the transfer fee']] as const;
+    const fields = [['association', 'Association', 'the association name'], ['dues', 'Regular dues', 'the regular dues'], ['duesEvery', 'How often', 'how often dues are paid'], ['specialAssessment', 'Special assessment', 'the special assessment'], ['transferFee', 'Transfer fee', 'the transfer fee'], ['goodThrough', 'Good through', 'the good-through date']] as const;
     const record = ({ record, number }: { record: EstoppelRecord; number: number }): string => {
       const name = named(record);
       const values = estoppelValues(record);
@@ -80,18 +87,18 @@ export const hoaEstoppel: Feature = {
       const callout = values.specialAssessment ? `<p class="problem">Special assessment: ${money(values.specialAssessment)}</p>\n` : '';
       if (record.confirmed) {
         const { confirmed } = record;
-        const shown = { dues: `${money(confirmed.dues)} a ${confirmed.duesEvery}`, specialAssessment: confirmed.specialAssessment ? money(confirmed.specialAssessment) : 'None', transferFee: money(confirmed.transferFee) };
+        const shown = { dues: `${money(confirmed.dues)} a ${confirmed.duesEvery}`, specialAssessment: confirmed.specialAssessment ? money(confirmed.specialAssessment) : 'None', transferFee: money(confirmed.transferFee), goodThrough: date(confirmed.goodThrough) };
         return `<section class="estoppel">
 <h3>${escape(name)}</h3>
 <p class="role">${roles[record.role!]}</p>
-${callout}${(['dues', 'specialAssessment', 'transferFee'] as const).map(field => {
+${callout}${(['dues', 'specialAssessment', 'transferFee', 'goodThrough'] as const).map(field => {
           const corrected = confirmed.corrected.includes(field) || (field === 'dues' && confirmed.corrected.includes('duesEvery'));
           return `<div class="read"><b>${fields.find(([each]) => each === field)![1]}: ${shown[field]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${quote(field)}</div>`;
         }).join('\n')}
-</section>`;
+${expiry(file, confirmed.goodThrough)}</section>`;
       }
       const missing = fields.filter(([field]) => record.read[field].value === null).map(([, , words]) => words);
-      const input = (field: 'association' | 'dues' | 'specialAssessment' | 'transferFee', label: string, attributes: string) =>
+      const input = (field: 'association' | 'dues' | 'specialAssessment' | 'transferFee' | 'goodThrough', label: string, attributes: string) =>
         `<label for="${id(field)}">${label}</label><input id="${id(field)}" name="${field}" aria-label="${label.replace(' ($)', '')} for ${escape(name)}" ${attributes} required value="${escape(String(values[field] ?? ''))}">`;
       const amount = 'type="number" min="0" step="0.01"';
       // A role the estoppel gave is shown and kept; otherwise the closer confirms the record as one or the other.
@@ -108,6 +115,7 @@ ${values.duesEvery ? '' : '<option value="" selected>Choose</option>\n'}${everie
 </select></div>${quote('dues')}</div>
 <div class="field">${input('specialAssessment', 'Special assessment ($)', amount)}${quote('specialAssessment')}</div>
 <div class="field">${input('transferFee', 'Transfer fee ($)', amount)}${quote('transferFee')}</div>
+<div class="field">${input('goodThrough', 'Good through', 'type="date"')}${quote('goodThrough')}</div>
 <p class="actions">${confirm}</p>
 </form>
 </section>`;
