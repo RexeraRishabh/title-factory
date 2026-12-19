@@ -165,7 +165,7 @@
     {
       "kind": "command",
       "name": "the file list shows this file as Clear to close",
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clear to close') ? 0 : 1); })\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clear to close') ? 0 : 1); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -199,7 +199,7 @@
     {
       "kind": "command",
       "name": "the file list shows this file as Clearing issues again",
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues') ? 0 : 1); })\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { process.exit((list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues') ? 0 : 1); })\"",
       "timeoutSeconds": 60
     }
   ]

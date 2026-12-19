@@ -43,7 +43,7 @@
       "kind": "command",
       "name": "add a different commitment first: the Harbor View sample, uploaded as a PDF",
       "timeoutSeconds": 60,
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); const form = new FormData(); form.append('commitment', new Blob([require('fs').readFileSync('data/samples/commitment/harbor-view.pdf')], { type: 'application/pdf' }), 'harbor-view.pdf'); return fetch(new URL(id + '/commitment', u), { method: 'POST', body: form, redirect: 'manual' }).then(r => process.exit(r.status === 303 && !r.headers.get('location').includes('problem') ? 0 : 1)); })\""
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); if (!id) process.exit(1); const form = new FormData(); form.append('commitment', new Blob([require('fs').readFileSync('data/samples/commitment/harbor-view.pdf')], { type: 'application/pdf' }), 'harbor-view.pdf'); return fetch(new URL(id + '/commitment', u), { method: 'POST', body: form, redirect: 'manual' }).then(r => process.exit(r.status === 303 && !r.headers.get('location').includes('problem') ? 0 : 1)); })\""
     },
     {
       "kind": "browser",
@@ -283,7 +283,7 @@
     {
       "kind": "command",
       "name": "the dropped requirement is no longer a task and the file list shows Clearing issues",
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); const clearing = (list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues'); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(clearing && !page.includes('confirm a name that differs in the records</strong>') ? 0 : 1)); })\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); if (!id) process.exit(1); const clearing = (list.split('>' + p + '</a><span>')[1] || '').split('</span>')[0].endsWith(' · Clearing issues'); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(clearing && !page.includes('confirm a name that differs in the records</strong>') ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -303,7 +303,7 @@
     {
       "kind": "command",
       "name": "the summary is gone",
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(!page.includes('The revised commitment keeps') ? 0 : 1)); })\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); if (!id) process.exit(1); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(!page.includes('The revised commitment keeps') ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
@@ -329,7 +329,7 @@
     {
       "kind": "command",
       "name": "the page shows one banner, not the summary and a clear-to-close notice",
-      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(page.split('class=\\\"notice').length === 2 ? 0 : 1)); })\"",
+      "run": "node -e \"const p='1536 Linden Avenue, Unit {{run}}, Dayton, OH 45419', u=process.env.TARGET_URL; fetch(new URL('/', u)).then(r => r.text()).then(list => { const id = (list.split('>' + p + '</a>')[0].match(/\\/files\\/\\d+/g) || []).pop(); if (!id) process.exit(1); return fetch(new URL(id, u)).then(r => r.text()).then(page => process.exit(page.split('class=\\\"notice').length === 2 ? 0 : 1)); })\"",
       "timeoutSeconds": 60
     },
     {
