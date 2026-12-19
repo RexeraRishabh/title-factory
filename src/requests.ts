@@ -1,6 +1,7 @@
 import type { File } from './files.ts';
 import { estoppelValues, type Task } from './tasks.ts';
 import { date } from './pages/layout.ts';
+import { lenderOf } from './read/commitment.ts';
 
 /** The title company's return contact that ends a request, for the desk that handles its reply. Made up: this app has no real company behind it. */
 export const returnContact = (desk: 'payoff' | 'estoppel') => ['Thank you,', `${desk === 'payoff' ? 'Payoff' : 'Estoppel'} desk, Clear to Close Title Agency`, '200 Sample Plaza, Suite 400, Columbus, OH 43215', `(614) 555-0142 · ${desk}s@cleartoclose.example`];
@@ -10,9 +11,6 @@ const fill = (value: string | null | undefined, what: string): string => value?.
 
 const closing = (file: File) => fill(file.closingDate && date(file.closingDate), 'closing date');
 
-/** The lender a mortgage requirement names: "Mortgage from … to LENDER, dated …". */
-const lenderOf = (task: Task) => task.source.match(/\bmortgage\b.*?\bto (.+?)(?:,|\.$|$)/i)?.[1];
-
 /** The association a requirement names, else the first association an estoppel on the task gave. */
 const associationOf = (task: Task) =>
   task.source.match(/\b(?:from|by) (?:the )?([A-Z][^,.]*?\b(?:Association|Owners Association)(?:, Inc\.)?)/)?.[1]
@@ -20,7 +18,7 @@ const associationOf = (task: Task) =>
 
 /** A payoff request to the seller's lender, good through the closing date. */
 export const payoffRequest = (file: File, task: Task): string => [
-  `To: ${fill(lenderOf(task), 'lender name')}`,
+  `To: ${fill(lenderOf(task.source), 'lender name')}`,
   `Re: Payoff request for ${fill(file.property, 'property address')}`,
   `Borrower: ${fill(file.seller, 'seller name')}`,
   '',

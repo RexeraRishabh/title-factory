@@ -14,7 +14,8 @@ const sample = async (path: string) => pdfText(readFileSync(new URL(`../data/sam
 /** A file with the sample commitment's tasks, and on them the sample payoff letter and estoppel as read, not yet confirmed. */
 const sampleFile = async (file: File): Promise<Task[]> => {
   const tasks = tasksFor(file, readCommitment(await sample('commitment/maple-street.pdf'))!);
-  tasks.find(task => task.kind === 'payoff')!.payoff = { letter: readPayoff(await sample('payoff/first-federal.pdf')) };
+  const letter = await sample('payoff/first-federal.pdf');
+  tasks.find(task => task.kind === 'payoff')!.payoff = { letter: readPayoff(letter), text: letter };
   tasks.find(task => task.kind === 'hoa')!.estoppels = [{ read: readEstoppel(await sample('estoppel/maple-commons.pdf')) }];
   return tasks;
 };

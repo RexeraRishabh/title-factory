@@ -7,10 +7,10 @@ export const owners = { seller: 'Seller', buyer: 'Buyer', lender: 'Lender', titl
 export type Owner = keyof typeof owners;
 
 /** The three values a closer confirmed from a payoff letter, and which of them differ from what the letter was read to say. */
-export type ConfirmedPayoff = { amount: number; goodThrough: string; perDiem: number; corrected: (keyof PayoffLetter)[] };
+export type ConfirmedPayoff = { amount: number; goodThrough: string; perDiem: number; corrected: ('amount' | 'goodThrough' | 'perDiem')[] };
 
-/** A payoff task's letter as read, and the values once the closer confirms them. */
-export type Payoff = { letter: PayoffLetter; confirmed?: ConfirmedPayoff };
+/** A payoff task's letter as read, with its text, and the values once the closer confirms them. */
+export type Payoff = { letter: PayoffLetter; text: string; confirmed?: ConfirmedPayoff };
 
 
 /** The days between a good-through date (YYYY-MM-DD) and the file's closing; 0 or less when it holds through closing. */

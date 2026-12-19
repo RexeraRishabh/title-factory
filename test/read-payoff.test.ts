@@ -4,13 +4,15 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { pdfText } from '../src/read/pdf.ts';
-import { readPayoff } from '../src/read/payoff.ts';
+import { payoffMatch, readPayoff } from '../src/read/payoff.ts';
 
 const sample = (name: string) => new URL(`../data/samples/payoff/${name}`, import.meta.url);
 const pdf = (name: string) => readFileSync(sample(`${name}.pdf`));
-const expected = (name: string): { amount: number | null; goodThrough: string | null; perDiem: number | null } => JSON.parse(readFileSync(sample(`${name}.expected.json`), 'utf8'));
+type Values = { amount: number | null; goodThrough: string | null; perDiem: number | null; loanNumber: string | null; borrower: string | null };
+const expected = (name: string): Values => JSON.parse(readFileSync(sample(`${name}.expected.json`), 'utf8'));
 const decode = (text: string) => text.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
 const payoffTitle = 'The seller&#39;s old mortgage must be paid off at closing';
+const matched = 'This letter matches the file: the borrower is the seller and it names First Federal Savings Bank of Ohio, the lender in the mortgage requirement.';
 
 type Answer = { status: number; location: string | null; body: string };
 
@@ -42,9 +44,9 @@ const withApp = async (check: (app: { get: (path: string) => Promise<Answer>; po
   }
 };
 
-/** A new file closing on the given day, with the sample commitment's tasks: the file's address and its payoff task's address. */
-const fileClosing = async (post: (path: string, fields?: Record<string, string | Uint8Array>) => Promise<Answer>, get: (path: string) => Promise<Answer>, closingDate: string) => {
-  const created = await post('/files', { property: '1536 Linden Avenue, Dayton, OH 45419', buyer: 'Nora Castellano', seller: 'Walter and Irene Boyd', price: '289500', closingDate, contractAddedAt: new Date().toISOString() });
+/** A new file closing on the given day, sold by the borrower on the first sample letter unless another seller is given, with the sample commitment's tasks: the file's address and its payoff task's address. */
+const fileClosing = async (post: (path: string, fields?: Record<string, string | Uint8Array>) => Promise<Answer>, get: (path: string) => Promise<Answer>, closingDate: string, seller = 'Harold and June Pruitt') => {
+  const created = await post('/files', { property: '418 Maple Street, Columbus, OH 43215', buyer: 'Dana Whitfield', seller, price: '425000', closingDate, contractAddedAt: new Date().toISOString() });
   assert.equal(created.status, 303);
   const file = created.location!;
   assert.equal((await post(`${file}/commitment`, { sample: '1' })).status, 303);
@@ -67,29 +69,36 @@ const payoffTask = (page: string) => {
     address: item.match(/action="(\/files\/\d+\/tasks\/\d+)\/payoff"/)?.[1] ?? '',
     upload: input('letter'),
     fields: { amount: field('amount'), goodThrough: field('goodThrough'), perDiem: field('perDiem') },
-    notice: decode(item.match(/<p class="notice">(.*?)<\/p>/)?.[1] ?? ''),
+    notices: [...item.matchAll(/<p class="notice">(.*?)<\/p>/g)].map(match => decode(match[1]!)),
     /** Each confirmed value's line: what it says, whether a person corrected it, and the letter text beside it. */
     recorded: [...item.matchAll(/<div class="read"><b>(.*?)<\/b>(.*?)<\/div>/g)].map(match => ({ says: decode(match[1]!), corrected: match[2]!.includes('Corrected by a person'), source: decode(match[2]!.match(/“(.*?)”/)?.[1] ?? '') })),
-    warning: decode(item.match(/<p class="problem">(.*?)<\/p>/)?.[1] ?? ''),
+    /** The expiry warning. */
+    warning: decode(item.match(/<p class="problem">(This payoff expires.*?)<\/p>/)?.[1] ?? ''),
+    /** The loan number and borrower lines, each with the letter text beside it. */
+    identity: [...item.matchAll(/<div class="loan-line"><b>(.*?)<\/b><span>(.*?)<\/span><\/div>/g)].map(match => ({ says: decode(match[1]!), source: decode(match[2]!) })),
+    /** The one line saying whether the letter matches the file, and whether it is a warning. */
+    check: [...item.matchAll(/<p class="(problem|loan-match)">(This letter.*?)<\/p>/g)].map(match => ({ says: decode(match[2]!), warning: match[1] === 'problem' })),
   };
 };
 const fact = (page: string, name: string) => decode(page.match(new RegExp(`<dt>${name}</dt><dd>(.*?)</dd>`))?.[1] ?? '');
 /** Every warning on the file page: the expiry is said once, on the payoff task. */
 const warnings = (page: string) => [...page.matchAll(/<p class="problem">(.*?)<\/p>/g)].map(match => decode(match[1]!));
 
-test('unit:read-payoff — amount, good-through date and per diem of three differently-worded sample letters equal the checked-in values, each with the letter text it came from', async () => {
+const values = (letter: ReturnType<typeof readPayoff>): Values => ({ amount: letter.amount.value, goodThrough: letter.goodThrough.value, perDiem: letter.perDiem.value, loanNumber: letter.loanNumber.value, borrower: letter.borrower.value });
+
+test('unit:read-payoff — amount, good-through date, per diem, loan number and borrower of three differently-worded sample letters equal the checked-in values, each with the letter text it came from', async () => {
   const sources: Record<string, string[]> = {
-    'first-federal': ['Total Payoff Amount: $187,436.52', 'Good Through Date: January 15, 2027', 'Per Diem Interest: $41.37'],
-    suncoast: ['total amount required to pay this loan in full is $96,210.08', 'This figure is valid through 01/29/2027', 'After that date, interest accrues at $18.94 per day'],
-    ridgeline: ['Amount due to satisfy the mortgage ................... $254,880.00', 'Funds must be received on or before February 3, 2027', 'Daily interest (add for each day after): $52.10'],
+    'first-federal': ['Total Payoff Amount: $187,436.52', 'Good Through Date: January 15, 2027', 'Per Diem Interest: $41.37', 'Loan Number: 0048-221976', 'Borrower: Harold Pruitt and June Pruitt'],
+    suncoast: ['total amount required to pay this loan in full is $96,210.08', 'This figure is valid through 01/29/2027', 'After that date, interest accrues at $18.94 per day', 'Loan 77-310045', 'Re: Loan 77-310045, Bayside Holdings LLC'],
+    ridgeline: ['Amount due to satisfy the mortgage ................... $254,880.00', 'Funds must be received on or before February 3, 2027', 'Daily interest (add for each day after): $52.10', 'Account: 5500917342', 'Customer: Coastal Pines Development LLC'],
   };
   for (const name of Object.keys(sources)) {
     const text = await pdfText(pdf(name));
     const letter = readPayoff(text);
     const want = expected(name);
-    assert.ok(want.amount !== null && want.goodThrough !== null && want.perDiem !== null, `${name} expects all three values`);
-    assert.deepEqual({ amount: letter.amount.value, goodThrough: letter.goodThrough.value, perDiem: letter.perDiem.value }, want, name);
-    assert.deepEqual([letter.amount.source, letter.goodThrough.source, letter.perDiem.source], sources[name], `${name}: each value quotes the letter`);
+    assert.ok(Object.values(want).every(value => value !== null), `${name} expects all five values`);
+    assert.deepEqual(values(letter), want, name);
+    assert.deepEqual([letter.amount.source, letter.goodThrough.source, letter.perDiem.source, letter.loanNumber.source, letter.borrower.source], sources[name], `${name}: each value quotes the letter`);
     const flat = text.replace(/\s+/g, ' ');
     for (const read of Object.values(letter)) assert.ok(flat.includes(read.source), `${name}: ${JSON.stringify(read.source)} is the letter's own text`);
   }
@@ -97,20 +106,74 @@ test('unit:read-payoff — amount, good-through date and per diem of three diffe
 
 test('unit:read-payoff — a letter missing a value leaves that field empty instead of guessing', async () => {
   const letter = readPayoff(await pdfText(pdf('missing-per-diem')));
-  assert.deepEqual({ amount: letter.amount.value, goodThrough: letter.goodThrough.value, perDiem: letter.perDiem.value }, expected('missing-per-diem'));
+  assert.deepEqual(values(letter), expected('missing-per-diem'));
+  assert.deepEqual([letter.loanNumber.source, letter.borrower.source], ['Loan: 31-008821', 'Borrower: Estate of Lucille Tran']);
   assert.deepEqual(letter.perDiem, { value: null, source: '' });
   assert.equal(letter.amount.source, 'Payoff Amount: $62,044.90', 'the principal balance is not taken for the payoff amount');
 
   const empty = { value: null, source: '' };
-  assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nStatement Date: December 15, 2026\nLate charge: $58.20'), { amount: empty, goodThrough: empty, perDiem: empty }, 'other amounts and dates in a letter are not taken for the three values');
-  assert.deepEqual(readPayoff(''), { amount: empty, goodThrough: empty, perDiem: empty });
-  for (const other of ['contract/linden-avenue', 'contract/harbor-court', 'commitment/maple-street']) assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL(`../data/samples/${other}.pdf`, import.meta.url)))), { amount: empty, goodThrough: empty, perDiem: empty }, `${other} is not a payoff letter: its prices and dates are not taken`);
+  const none = { amount: empty, goodThrough: empty, perDiem: empty, loanNumber: empty, borrower: empty };
+  assert.deepEqual(readPayoff('Principal Balance: $61,480.25\nStatement Date: December 15, 2026\nLate charge: $58.20\nPay this loan in full by wire.\nSeller: Walter Boyd'), none, 'other amounts, dates and names in a letter are not taken for the five values');
+  assert.deepEqual(readPayoff(''), none);
+  for (const other of ['contract/linden-avenue', 'contract/harbor-court', 'commitment/maple-street', 'commitment/harbor-view']) assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL(`../data/samples/${other}.pdf`, import.meta.url)))), none, `${other} is not a payoff letter: its prices, dates, loans and names are not taken`);
+
+  // A real letter with its loan and borrower lines gone leaves both empty and still reads the rest.
+  const bare = readPayoff((await pdfText(pdf('first-federal'))).replace(/^(Loan Number|Borrower):.*$/gm, ''));
+  assert.deepEqual([bare.loanNumber, bare.borrower], [empty, empty]);
+  assert.equal(bare.amount.value, 187436.52);
 
   // The payoff statement checked in as a document with no Schedule B-I is a fourth wording, with its total and per-day amount on neighbouring lines.
   assert.deepEqual(readPayoff(await pdfText(readFileSync(new URL('../data/samples/commitment/no-requirements.pdf', import.meta.url)))), {
     amount: { value: 142267.12, source: 'Total amount to pay this loan in full, good through January 29, 2027: $142,267.12' },
     goodThrough: { value: '2027-01-29', source: 'good through January 29, 2027' },
     perDiem: { value: 18.07, source: 'Each day after that date adds $18.07 in interest' },
+    loanNumber: { value: '4400-118-2207', source: 'Loan Number: 4400-118-2207' },
+    borrower: { value: 'Bayside Holdings LLC', source: 'Borrower: Bayside Holdings LLC' },
+  });
+});
+
+test('unit:read-payoff — the match rule: the borrower is the seller when names differ only in case, punctuation, middle initials or order; the lender and any loan number must be the mortgage requirement\'s; a mismatch is said once', async () => {
+  const text = await pdfText(pdf('first-federal'));
+  const letter = readPayoff(text);
+  const requirement = 'Payment in full and release of the Mortgage from Harold Pruitt and June Pruitt to First Federal Savings Bank of Ohio, dated June 14, 2015, in the original amount of $280,000.00.';
+  for (const seller of ['Harold Pruitt and June Pruitt', 'HAROLD PRUITT and june pruitt', 'Harold and June Pruitt', 'June Pruitt and Harold Pruitt', 'Pruitt, Harold J. and June', 'Harold J. Pruitt & June M. Pruitt']) {
+    assert.deepEqual(payoffMatch(letter, text, seller, requirement), { matches: true, says: matched }, `${seller} is the borrower`);
+  }
+  // The revised commitment words the lender without a comma before the date.
+  assert.deepEqual(payoffMatch(letter, text, 'Harold and June Pruitt', 'Payment in full and release of the Mortgage from Harold Pruitt and June Pruitt to First Federal Savings Bank of Ohio dated June 14, 2015 in the original amount of $280,000.00;'), { matches: true, says: matched });
+
+  const boyd = 'This letter is for borrower Harold Pruitt and June Pruitt, but the seller is Walter and Irene Boyd. Check it is the right loan.';
+  assert.deepEqual(payoffMatch(letter, text, 'Walter and Irene Boyd', requirement), { matches: false, says: boyd });
+  for (const seller of ['Harold Pruitt', 'Harold Pruit and June Pruitt', 'Harold and June Pruitt and Walter Boyd']) assert.equal(payoffMatch(letter, text, seller, requirement)?.matches, false, `${seller} is not the borrower`);
+  assert.deepEqual(payoffMatch(letter, text, 'Harold and June Pruitt', requirement.replace('First Federal Savings Bank of Ohio', 'Buckeye Home Lending')), { matches: false, says: 'This letter does not name Buckeye Home Lending, the lender in the mortgage requirement. Check it is the right loan.' });
+
+  // A loan number in the requirement is compared too, ignoring dashes and spaces.
+  const numbered = (number: string) => requirement.replace(', dated', `, Loan No. ${number}, dated`);
+  assert.deepEqual(payoffMatch(letter, text, 'Harold and June Pruitt', numbered('0048 221976')), { matches: true, says: 'This letter matches the file: the borrower is the seller, it names First Federal Savings Bank of Ohio, the lender in the mortgage requirement, and the loan number is the one in the mortgage requirement.' });
+  assert.deepEqual(payoffMatch(letter, text, 'Walter and Irene Boyd', numbered('0048-999999')), { matches: false, says: 'This letter is for borrower Harold Pruitt and June Pruitt, but the seller is Walter and Irene Boyd. This letter is for loan 0048-221976, but the mortgage requirement names loan 0048-999999. Check it is the right loan.' });
+
+  // The harbor-view commitment names its lender "in favor of", and the suncoast letter is for its seller.
+  const suncoastText = await pdfText(pdf('suncoast'));
+  assert.deepEqual(payoffMatch(readPayoff(suncoastText), suncoastText, 'Bayside Holdings, LLC', 'Obtain and record a satisfaction of the Mortgage executed by Bayside Holdings LLC in favor of Suncoast Commercial Bank, recorded in Official Records Book 24815, Page 1107, Public Records of Hillsborough County, Florida.'), { matches: true, says: 'This letter matches the file: the borrower is the seller and it names Suncoast Commercial Bank, the lender in the mortgage requirement.' });
+
+  // A letter with no borrower is not compared with the seller; with no lender named either, nothing is said.
+  const bareText = text.replace(/^Borrower:.*$/m, '');
+  const bare = readPayoff(bareText);
+  assert.deepEqual(payoffMatch(bare, bareText, 'Walter and Irene Boyd', requirement), { matches: true, says: 'This letter matches the file: it names First Federal Savings Bank of Ohio, the lender in the mortgage requirement.' });
+  assert.equal(payoffMatch(bare, bareText, 'Walter and Irene Boyd', 'Payment in full and release of the Mortgage.'), undefined);
+});
+
+test('unit:read-payoff — a letter for another borrower than the file\'s seller is said once on the file page, beside the loan number and borrower it read', async () => {
+  await withApp(async ({ get, post }) => {
+    const { file, task } = await fileClosing(post, get, '2027-01-22', 'Walter and Irene Boyd');
+    assert.equal((await post(`${task}/payoff`, { sample: '1' })).status, 303);
+    const page = (await get(file)).body;
+    const shown = payoffTask(page);
+    assert.deepEqual(shown.identity.map(line => line.says), ['Loan number: 0048-221976', 'Borrower: Harold Pruitt and June Pruitt']);
+    const mismatch = 'This letter is for borrower Harold Pruitt and June Pruitt, but the seller is Walter and Irene Boyd. Check it is the right loan.';
+    assert.deepEqual(shown.check, [{ says: mismatch, warning: true }]);
+    assert.deepEqual(warnings(page), [mismatch], 'the file page says it once, on the task');
+    assert.ok(shown.fields.amount, 'the closer can still check and confirm the amount');
   });
 });
 
@@ -130,7 +193,13 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
       goodThrough: { value: '2027-01-15', source: 'Good Through Date: January 15, 2027' },
       perDiem: { value: '41.37', source: 'Per Diem Interest: $41.37' },
     });
-    assert.equal(read.notice, '');
+    assert.deepEqual(read.notices, []);
+    const identity = [
+      { says: 'Loan number: 0048-221976', source: 'From the letter: “Loan Number: 0048-221976”' },
+      { says: 'Borrower: Harold Pruitt and June Pruitt', source: 'From the letter: “Borrower: Harold Pruitt and June Pruitt”' },
+    ];
+    assert.deepEqual(read.identity, identity, 'the loan number and borrower sit beside the letter text');
+    assert.deepEqual(read.check, [{ says: matched, warning: false }], 'one line says the letter matches the file');
     assert.deepEqual(read.recorded, [], 'nothing is recorded until the closer confirms');
     assert.deepEqual(warnings((await get(file)).body), []);
 
@@ -144,6 +213,8 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
       { says: 'Per diem: $42.50', corrected: true, source: 'Per Diem Interest: $41.37' },
     ]);
     assert.equal(recorded.fields.amount, undefined, 'the confirm form is gone once confirmed');
+    assert.deepEqual(recorded.identity, identity, 'the loan number and borrower stay once confirmed');
+    assert.deepEqual(recorded.check, [{ says: matched, warning: false }]);
     assert.equal(fact(page, 'Payoff'), '$187,436.52 good through Jan 15, 2027, then $42.50 a day');
     const warning = 'This payoff expires 7 days before closing. Those 7 days add $297.50 at $42.50 a day. Ask the lender for a new payoff letter.';
     assert.equal(recorded.warning, warning);
@@ -154,13 +225,15 @@ test('unit:read-payoff — an uploaded letter shows the three values beside thei
     const replaced = (await get(file)).body;
     assert.deepEqual(payoffTask(replaced).fields.amount, { value: '96210.08', source: 'total amount required to pay this loan in full is $96,210.08' });
     assert.deepEqual(payoffTask(replaced).recorded, []);
-    assert.deepEqual(warnings(replaced), []);
+    const notThisLoan = 'This letter is for borrower Bayside Holdings LLC, but the seller is Harold and June Pruitt. This letter does not name First Federal Savings Bank of Ohio, the lender in the mortgage requirement. Check it is the right loan.';
+    assert.deepEqual(payoffTask(replaced).check, [{ says: notThisLoan, warning: true }], 'a letter for another borrower and lender is said once, as a warning');
+    assert.deepEqual(warnings(replaced), [notThisLoan]);
     assert.equal(fact(replaced, 'Payoff'), '');
     assert.equal((await post(`${task}/payoff/confirm`, { amount: '96210.08', goodThrough: '2027-01-29', perDiem: '18.94' })).status, 303);
     const good = (await get(file)).body;
     assert.ok(payoffTask(good).recorded.every(value => !value.corrected), 'nothing is marked corrected when the closer changes nothing');
     assert.equal(payoffTask(good).warning, '', 'a payoff good past closing does not warn');
-    assert.deepEqual(warnings(good), []);
+    assert.deepEqual(warnings(good), [notThisLoan], 'confirming the amount does not hide that the letter is for another loan');
     assert.equal(fact(good, 'Payoff'), '$96,210.08 good through Jan 29, 2027, then $18.94 a day');
 
     // Marking the task done and reopening it keeps the payoff.
@@ -197,7 +270,7 @@ test('unit:read-payoff — a letter missing a value shows that field empty with 
       goodThrough: { value: '2027-01-08', source: 'Good Through: January 8, 2027' },
       perDiem: { value: '', source: '' },
     });
-    assert.equal(missing.notice, 'We could not find the per diem in this letter. Type it below.');
+    assert.deepEqual(missing.notices, ['We could not find the per diem in this letter. Type it below.']);
 
     // A confirm that leaves a value out, or is not a number or a day, records nothing.
     for (const fields of [{ amount: '62044.90', goodThrough: '2027-01-08', perDiem: '' }, { amount: '0', goodThrough: '2027-01-08', perDiem: '9' }, { amount: '62044.90', goodThrough: 'soon', perDiem: '9' }, { amount: 'lots', goodThrough: '2027-01-08', perDiem: '9' }, { amount: '62044.90', goodThrough: '2027-01-08', perDiem: '-1' }]) {
@@ -226,7 +299,9 @@ test('unit:read-payoff — a letter missing a value shows that field empty with 
     assert.equal((await post(`${task}/payoff`, { letter: readFileSync(new URL('../data/samples/contract/linden-avenue.pdf', import.meta.url)) })).status, 303);
     const wrong = payoffTask((await get(file)).body);
     assert.deepEqual(wrong.fields, { amount: { value: '', source: '' }, goodThrough: { value: '', source: '' }, perDiem: { value: '', source: '' } });
-    assert.equal(wrong.notice, 'We could not find the payoff amount, the good-through date and the per diem in this letter. Type them below.');
+    assert.deepEqual(wrong.notices, ['We could not find the loan number and the borrower in this letter. Check them against the file yourself.', 'We could not find the payoff amount, the good-through date and the per diem in this letter. Type them below.']);
+    assert.deepEqual(wrong.identity, [], 'a letter with no loan number or borrower shows neither');
+    assert.deepEqual(wrong.check, [{ says: 'This letter does not name First Federal Savings Bank of Ohio, the lender in the mortgage requirement. Check it is the right loan.', warning: true }], 'with no borrower, only the lender is checked');
 
     // Only a payoff task on a known file takes a letter.
     const other = Number(task.split('/').at(-1)) === 0 ? 1 : 0;
