@@ -12,33 +12,184 @@
   "required": true,
   "secrets": [],
   "steps": [
-    { "kind": "browser", "name": "open New file from contract", "action": "open", "path": "/files/new" },
-    { "kind": "browser", "name": "use the sample contract, which closes on Jan 22, 2027", "action": "click", "role": "button", "text": "Use the sample contract" },
-    { "kind": "browser", "name": "create the file", "action": "click", "role": "button", "text": "Create file" },
-    { "kind": "browser", "name": "add the sample commitment", "action": "click", "role": "button", "text": "Use the sample commitment" },
-    { "kind": "browser", "name": "the file has a property tax task", "action": "expectText", "text": "Property taxes that are due must be paid", "exact": false },
-    { "kind": "browser", "name": "open the settlement statement draft", "action": "click", "role": "link", "text": "Open the settlement statement draft" },
-    { "kind": "browser", "name": "the property tax line waits on the tax bill", "action": "expectText", "text": "Waiting on the tax bill" },
-    { "kind": "browser", "name": "the totals wait on the tax bill too", "action": "expectText", "text": "Totals are incomplete. Waiting on the payoff letter, the HOA estoppel and the tax bill." },
-    { "kind": "browser", "name": "back to the file", "action": "click", "role": "link", "text": "Back to the file" },
-    { "kind": "browser", "name": "use the sample tax bill on the property tax task", "action": "click", "role": "button", "text": "Use the sample tax bill" },
-    { "kind": "browser", "name": "the annual tax sits beside its bill text", "action": "expectText", "text": "From the bill: “Total Annual Tax: $4,380.00”" },
-    { "kind": "browser", "name": "the tax year sits beside its bill text", "action": "expectText", "text": "From the bill: “Tax Year: 2027”" },
-    { "kind": "browser", "name": "the paid status sits beside its bill text", "action": "expectText", "text": "From the bill: “Payment Status: Unpaid”" },
-    { "kind": "browser", "name": "the annual tax can be edited", "action": "fill", "label": "Annual tax ($)", "value": "4380.00" },
-    { "kind": "browser", "name": "the tax year can be edited", "action": "fill", "label": "Tax year", "value": "2027" },
-    { "kind": "browser", "name": "change the paid status to paid", "action": "click", "role": "radio", "text": "Paid" },
-    { "kind": "browser", "name": "confirm", "action": "click", "role": "button", "text": "Confirm tax bill" },
-    { "kind": "browser", "name": "the annual tax is recorded on the task", "action": "expectText", "text": "Annual tax: $4,380.00" },
-    { "kind": "browser", "name": "the tax year is recorded on the task", "action": "expectText", "text": "Tax year: 2027" },
-    { "kind": "browser", "name": "the paid status is recorded as paid", "action": "expectText", "text": "Paid status: Paid" },
-    { "kind": "browser", "name": "the paid status is marked as corrected by a person", "action": "expectText", "text": "Corrected by a person" },
-    { "kind": "browser", "name": "the corrected value keeps the bill's wording beside it", "action": "expectText", "text": "The bill says: “Payment Status: Unpaid”" },
-    { "kind": "browser", "name": "the file's facts show the property tax", "action": "expectText", "text": "$4,380.00 for 2027, paid" },
-    { "kind": "browser", "name": "open the settlement statement draft again", "action": "click", "role": "link", "text": "Open the settlement statement draft" },
-    { "kind": "browser", "name": "the paid tax credits the seller from closing to the year's end", "action": "expectText", "text": "Property tax, closing to Dec 31" },
-    { "kind": "browser", "name": "the line names the tax bill and its text", "action": "expectText", "text": "Tax bill: “Total Annual Tax: $4,380.00”, “Payment Status: Unpaid” (corrected by a person to paid)" },
-    { "kind": "browser", "name": "344 of 365 days of $4,380.00, paid by the buyer and credited to the seller", "action": "expectText", "text": "$4,128.00" },
-    { "kind": "browser", "name": "the totals no longer wait on the tax bill", "action": "expectText", "text": "Totals are incomplete. Waiting on the payoff letter and the HOA estoppel." }
+    {
+      "kind": "browser",
+      "name": "open New file from contract",
+      "action": "open",
+      "path": "/files/new"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample contract, which closes on Jan 22, 2027",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample contract"
+    },
+    {
+      "kind": "browser",
+      "name": "create the file",
+      "action": "click",
+      "role": "button",
+      "text": "Create file"
+    },
+    {
+      "kind": "browser",
+      "name": "add the sample commitment",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample commitment"
+    },
+    {
+      "kind": "browser",
+      "name": "the file has a property tax task",
+      "action": "expectText",
+      "text": "Property taxes that are due must be paid",
+      "exact": false
+    },
+    {
+      "kind": "browser",
+      "name": "open the settlement statement draft",
+      "action": "click",
+      "role": "link",
+      "text": "Open the settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "the property tax line waits on the tax bill",
+      "action": "expectText",
+      "text": "Waiting on the tax bill"
+    },
+    {
+      "kind": "browser",
+      "name": "the totals wait on the tax bill too",
+      "action": "expectText",
+      "text": "Totals are incomplete. Waiting on the payoff letter, the HOA estoppel and the tax bill."
+    },
+    {
+      "kind": "browser",
+      "name": "back to the file",
+      "action": "click",
+      "role": "link",
+      "text": "Back to the file"
+    },
+    {
+      "kind": "browser",
+      "name": "use the sample tax bill on the property tax task",
+      "action": "click",
+      "role": "button",
+      "text": "Use the sample tax bill"
+    },
+    {
+      "kind": "browser",
+      "name": "the annual tax sits beside its bill text",
+      "action": "expectText",
+      "text": "From the bill: “Total Annual Tax: $4,380.00”"
+    },
+    {
+      "kind": "browser",
+      "name": "the tax year sits beside its bill text",
+      "action": "expectText",
+      "text": "From the bill: “Tax Year: 2027”"
+    },
+    {
+      "kind": "browser",
+      "name": "the paid status sits beside its bill text",
+      "action": "expectText",
+      "text": "From the bill: “Payment Status: Unpaid”"
+    },
+    {
+      "kind": "browser",
+      "name": "the annual tax can be edited",
+      "action": "fill",
+      "label": "Annual tax ($)",
+      "value": "4380.00"
+    },
+    {
+      "kind": "browser",
+      "name": "the tax year can be edited",
+      "action": "fill",
+      "label": "Tax year",
+      "value": "2027"
+    },
+    {
+      "kind": "browser",
+      "name": "change the paid status to paid",
+      "action": "click",
+      "text": "Paid"
+    },
+    {
+      "kind": "browser",
+      "name": "confirm",
+      "action": "click",
+      "role": "button",
+      "text": "Confirm tax bill"
+    },
+    {
+      "kind": "browser",
+      "name": "the annual tax is recorded on the task",
+      "action": "expectText",
+      "text": "Annual tax: $4,380.00"
+    },
+    {
+      "kind": "browser",
+      "name": "the tax year is recorded on the task",
+      "action": "expectText",
+      "text": "Tax year: 2027"
+    },
+    {
+      "kind": "browser",
+      "name": "the paid status is recorded as paid",
+      "action": "expectText",
+      "text": "Paid status: Paid"
+    },
+    {
+      "kind": "browser",
+      "name": "the paid status is marked as corrected by a person",
+      "action": "expectText",
+      "text": "Corrected by a person"
+    },
+    {
+      "kind": "browser",
+      "name": "the corrected value keeps the bill's wording beside it",
+      "action": "expectText",
+      "text": "The bill says: “Payment Status: Unpaid”"
+    },
+    {
+      "kind": "browser",
+      "name": "the file's facts show the property tax",
+      "action": "expectText",
+      "text": "$4,380.00 for 2027, paid"
+    },
+    {
+      "kind": "browser",
+      "name": "open the settlement statement draft again",
+      "action": "click",
+      "role": "link",
+      "text": "Open the settlement statement draft"
+    },
+    {
+      "kind": "browser",
+      "name": "the paid tax credits the seller from closing to the year's end",
+      "action": "expectText",
+      "text": "Property tax, closing to Dec 31"
+    },
+    {
+      "kind": "browser",
+      "name": "the line names the tax bill and its text",
+      "action": "expectText",
+      "text": "Tax bill: “Total Annual Tax: $4,380.00”, “Payment Status: Unpaid” (corrected by a person to paid)"
+    },
+    {
+      "kind": "browser",
+      "name": "344 of 365 days of $4,380.00, paid by the buyer and credited to the seller",
+      "action": "expectText",
+      "text": "$4,128.00"
+    },
+    {
+      "kind": "browser",
+      "name": "the totals no longer wait on the tax bill",
+      "action": "expectText",
+      "text": "Totals are incomplete. Waiting on the payoff letter and the HOA estoppel."
+    }
   ]
 }

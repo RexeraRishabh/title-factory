@@ -11,6 +11,7 @@ import { payoffLetter } from './payoff-letter.ts';
 import { requestDrafts } from './request-drafts.ts';
 import { riskRadar } from './risk-radar.ts';
 import { settlementDraft } from './settlement-draft.ts';
+import { taxBill } from './tax-bill.ts';
 import { uploadProblem } from './upload-problem.ts';
 import { version } from './version.ts';
 
@@ -24,6 +25,7 @@ export const features: Feature[] = [
   commitmentTasks,
   lienExplanations,
   payoffLetter,
+  taxBill,
   settlementDraft,
   filePageFeature,
   clientTracker,

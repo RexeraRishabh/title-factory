@@ -101,6 +101,11 @@
       "name": "Settlement draft",
       "url": "/files/1001/settlement",
       "traps": []
+    },
+    {
+      "name": "Tax bill",
+      "url": "/files/1001",
+      "traps": []
     }
   ]
 }
