@@ -37,7 +37,8 @@ export const hoaEstoppel: Feature = {
         const text = await pdfText(bytes).catch(() => null);
         if (text === null) return redirect(response, `${address}?problem=unreadable-estoppel`);
         const read = readEstoppel(text);
-        if (Object.values(read).every(value => value.value === null)) return redirect(response, `${address}?problem=not-estoppel`);
+        // A good-through date alone is not an estoppel: payoff letters state one too.
+        if (Object.entries(read).every(([field, value]) => field === 'goodThrough' || value.value === null)) return redirect(response, `${address}?problem=not-estoppel`);
         // One record per association: reading an association's estoppel again replaces its record in place.
         const records = task.estoppels ??= [];
         const same = records.findIndex(record => read.association.value !== null && record.read.association.value === read.association.value);

@@ -178,6 +178,7 @@ test('unit:read-estoppel — on the HOA task each estoppel adds a record named b
     for (const [what, bytes, message] of [
       ['a text file', new TextEncoder().encode('Not a PDF.'), 'We could not read this file as a PDF, so no estoppel was read. Choose the estoppel PDF.'],
       ['a title commitment', readFileSync(new URL('../data/samples/commitment/maple-street.pdf', import.meta.url)), 'This document does not look like an HOA estoppel, so no record was added. Choose the estoppel.'],
+      ['a payoff letter, whose good-through date alone does not make it an estoppel', readFileSync(new URL('../data/samples/payoff/first-federal.pdf', import.meta.url)), 'This document does not look like an HOA estoppel, so no record was added. Choose the estoppel.'],
     ] as const) {
       const sent = await post(hoa, upload(bytes));
       assert.equal(sent.status, 303, what);
