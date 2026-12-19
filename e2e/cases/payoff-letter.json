@@ -1,7 +1,7 @@
 {
   "id": "payoff-letter",
-  "title": "A payoff letter becomes three checked values on the payoff task, with its loan number and borrower checked against the file",
-  "description": "A closer opens a file from the sample contract, sold by Walter and Irene Boyd, adds the sample commitment and, on the mortgage payoff task, adds the sample payoff letter. The loan number and borrower read from the letter each sit beside the letter text they came from, and one line says the letter is for borrower Harold Pruitt and June Pruitt, not the seller, so the closer should check it is the right loan. The payoff amount, good-through date and per diem each sit beside the letter text they were read from. The closer corrects the per diem in place and confirms. The task shows the three values with the corrected one marked, the file's facts show the payoff, and because the payoff runs out 7 days before closing the page warns how many days short it is, what those days cost and that a new letter is needed.",
+  "title": "A payoff letter becomes three checked values on the payoff task, with its itemized lines summed against the total and its loan number and borrower checked against the file",
+  "description": "A closer opens a file from the sample contract, sold by Walter and Irene Boyd, adds the sample commitment and, on the mortgage payoff task, adds the sample payoff letter. The loan number and borrower read from the letter each sit beside the letter text they came from, and one line says the letter is for borrower Harold Pruitt and June Pruitt, not the seller, so the closer should check it is the right loan. The payoff amount, good-through date and per diem each sit beside the letter text they were read from. Under the amount, the letter's itemized lines (principal, interest, escrow advance and recording fee) each sit beside their letter text, and one line says they add up to the total. The closer corrects the per diem in place and confirms. The task shows the three values with the corrected one marked, the file's facts show the payoff, and because the payoff runs out 7 days before closing the page warns how many days short it is, what those days cost and that a new letter is needed.",
   "feature": "Payoff letter",
   "tags": [
     "payoff",
@@ -95,6 +95,36 @@
     },
     {
       "kind": "browser",
+      "name": "the unpaid principal balance line sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Unpaid Principal Balance: $185,902.11”"
+    },
+    {
+      "kind": "browser",
+      "name": "the interest due line sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Interest Due: $1,241.10”"
+    },
+    {
+      "kind": "browser",
+      "name": "the escrow advance line sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Escrow Advance: $218.31”"
+    },
+    {
+      "kind": "browser",
+      "name": "the recording fee line sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Recording Fee: $75.00”"
+    },
+    {
+      "kind": "browser",
+      "name": "one line says the itemized lines add up to the total",
+      "action": "expectText",
+      "text": "The lines add up to the total."
+    },
+    {
+      "kind": "browser",
       "name": "the good-through date sits beside its letter text",
       "action": "expectText",
       "text": "From the letter: “Good Through Date: January 15, 2027”"
@@ -160,6 +190,12 @@
       "name": "the page warns that the payoff expires before closing, how short, the cost and that a new letter is needed",
       "action": "expectText",
       "text": "This payoff expires 7 days before closing. Those 7 days add $297.50 at $42.50 a day. Ask the lender for a new payoff letter."
+    },
+    {
+      "kind": "browser",
+      "name": "the itemized lines and their sum stay once the payoff is confirmed",
+      "action": "expectText",
+      "text": "The lines add up to the total."
     }
   ]
 }

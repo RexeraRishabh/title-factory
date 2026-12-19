@@ -1,1 +1,9 @@
-{ "amount": 187436.52, "goodThrough": "2027-01-15", "perDiem": 41.37, "loanNumber": "0048-221976", "borrower": "Harold Pruitt and June Pruitt" }
+{
+  "amount": 187436.52, "goodThrough": "2027-01-15", "perDiem": 41.37, "loanNumber": "0048-221976", "borrower": "Harold Pruitt and June Pruitt",
+  "lines": [
+    { "label": "Unpaid Principal Balance", "amount": 185902.11 },
+    { "label": "Interest Due", "amount": 1241.10 },
+    { "label": "Escrow Advance", "amount": 218.31 },
+    { "label": "Recording Fee", "amount": 75.00 }
+  ]
+}

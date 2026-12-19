@@ -1,8 +1,11 @@
 import { lenderOf, loanNumberOf } from './commitment.ts';
 import { type Read, day, flat, isoDate } from './contract.ts';
 
-/** What a payoff letter says is owed: dollars and cents, the last day the amount holds (YYYY-MM-DD), and the dollars each later day adds; and the loan and borrower it is for. */
-export type PayoffLetter = { amount: Read<number>; goodThrough: Read<string>; perDiem: Read<number>; loanNumber: Read<string>; borrower: Read<string> };
+/** One itemized line of a payoff letter, such as principal, interest or a fee: its label, dollars and cents, and the letter text it came from. */
+export type PayoffLine = { label: string; amount: number; source: string };
+
+/** What a payoff letter says is owed: dollars and cents, the last day the amount holds (YYYY-MM-DD), and the dollars each later day adds; the loan and borrower it is for; and the lines that make up the total, in letter order. */
+export type PayoffLetter = { amount: Read<number>; goodThrough: Read<string>; perDiem: Read<number>; loanNumber: Read<string>; borrower: Read<string>; lines: PayoffLine[] };
 
 const money = String.raw`\$([\d,]+(?:\.\d\d)?)`;
 const dollars = (text: string): number => Number(text.replaceAll(',', ''));
@@ -27,7 +30,27 @@ export const readPayoff = (text: string): PayoffLetter => {
     perDiem: read([String.raw`per diem(?: interest)?\s*:?\s*${money}`, String.raw`daily interest[^$\n]*${money}`, String.raw`[^.\n]*${money} (?:per|a) day`, String.raw`each (?:additional )?day[^$.\n]{0,60}${money}[^.\n]*`], dollars),
     loanNumber: read([String.raw`\b(?:loan|account)(?: number| no\.?| #)?:? (\d[\d-]*\d)\b`], found => found),
     borrower: read([String.raw`\b(?:borrowers?|customer):[^\S\n]*([^\n]*\w)`, String.raw`\bre: loan [\d-]+,[^\S\n]*([^\n]*\w)`], found => found),
+    lines: linesOf(text),
   };
+};
+
+const owed = /principal|interest|fee|escrow|advance|costs?\b|charge/i;
+const notOwed = /per diem|daily|total|payoff|late|each day/i;
+const capital = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+
+/**
+ * The lines that make up a payoff total: a principal, interest, fee, escrow or cost label beside an amount on its own line
+ * ("Interest Due: $1,241.10", "Principal ...... $251,300.00"), or said in a sentence ("accrued interest is $1,016.68",
+ * "includes a $75.00 release fee"). The total, the per diem and a late charge are not lines of the total.
+ */
+const linesOf = (text: string): PayoffLine[] => {
+  const found: (PayoffLine & { at: number })[] = [];
+  for (const match of text.matchAll(/^(?:\d+\.\s*)?([A-Za-z][^:$\n]*?)(?::|\s\.{3,})\s*\$([\d,]+\.\d\d)[^\S\n]*$/gm)) {
+    if (owed.test(match[1]!) && !notOwed.test(match[1]!)) found.push({ label: flat(match[1]!), amount: dollars(match[2]!), source: flat(match[0]), at: match.index });
+  }
+  for (const match of text.matchAll(/\b(principal balance|accrued interest)\s+is\s+\$([\d,]+\.\d\d)/gi)) found.push({ label: capital(flat(match[1]!)), amount: dollars(match[2]!), source: flat(match[0]), at: match.index });
+  for (const match of text.matchAll(/\bincludes\s+an?\s+\$([\d,]+\.\d\d)\s+((?:[a-z]+\s+)?fee)\b/gi)) found.push({ label: capital(flat(match[2]!)), amount: dollars(match[1]!), source: flat(match[0]), at: match.index });
+  return found.sort((one, other) => one.at - other.at).map(({ label, amount, source }) => ({ label, amount, source }));
 };
 
 /** A name's words, lower case, without punctuation, "and" or single-letter initials, so case, punctuation, middle initials and order do not count. */
