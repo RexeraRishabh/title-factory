@@ -1,8 +1,8 @@
 import { type Feature, formOf, redirect, uploaded } from '../feature.ts';
 import { pdfText } from '../read/pdf.ts';
-import { readPayoff } from '../read/payoff.ts';
+import { payoffMatch, readPayoff } from '../read/payoff.ts';
 import { fileAt, tasks } from '../store.ts';
-import { type ConfirmedPayoff, payoffShortfall, type Task } from '../tasks.ts';
+import { type ConfirmedPayoff, type Payoff, payoffShortfall, type Task } from '../tasks.ts';
 import type { File } from '../files.ts';
 import { date, escape, list as words, money } from '../pages/layout.ts';
 
@@ -12,6 +12,18 @@ const samplePayoff = new URL('../../data/samples/payoff/first-federal.pdf', impo
 const expiry = (file: File, payoff: ConfirmedPayoff): string => {
   const short = payoffShortfall(file, payoff);
   return short ? `<p class="problem">This payoff expires ${short.days} ${short.days === 1 ? 'day' : 'days'} before closing. ${short.days === 1 ? 'That 1 day adds' : `Those ${short.days} days add`} ${money(short.cost)} at ${money(payoff.perDiem)} a day. Ask the lender for a new payoff letter.</p>\n` : '';
+};
+
+/** The loan number and borrower beside the letter text they came from, a note for any not found, and one line saying whether the letter is for this file's loan. */
+const letterFor = (file: File, task: Task, { letter, text }: Payoff): string => {
+  const parts = [['loanNumber', 'Loan number', 'the loan number'], ['borrower', 'Borrower', 'the borrower']] as const;
+  const missing = parts.filter(([name]) => letter[name].value === null).map(([, , name]) => name);
+  const check = payoffMatch(letter, text, file.seller, task.source);
+  return [
+    ...parts.filter(([name]) => letter[name].value !== null).map(([name, label]) => `<div class="loan-line"><b>${label}: ${escape(letter[name].value!)}</b><span>From the letter: “${escape(letter[name].source)}”</span></div>`),
+    missing.length ? `<p class="notice">We could not find ${words(missing)} in this letter. Check ${missing.length > 1 ? 'them' : 'it'} against the file yourself.</p>` : '',
+    check ? `<p class="${check.matches ? 'loan-match' : 'problem'}">${escape(check.says)}</p>` : '',
+  ].filter(Boolean).map(line => `${line}\n`).join('');
 };
 
 /** The payoff task a request's address names, with the file's address. */
@@ -29,7 +41,7 @@ export const payoffLetter: Feature = {
         if (task?.kind !== 'payoff') return;
         const text = await pdfText(await uploaded(await formOf(request), 'letter', samplePayoff)).catch(() => null);
         if (text === null) return redirect(response, `${address}?problem=unreadable-letter`);
-        task.payoff = { letter: readPayoff(text) };
+        task.payoff = { letter: readPayoff(text), text };
         redirect(response, address);
       },
     },
@@ -50,7 +62,11 @@ export const payoffLetter: Feature = {
   problems: { 'unreadable-letter': 'We could not read this file as a PDF, so no payoff was read. Choose the payoff letter PDF.' },
   /** Each confirmed payoff, among the facts at the top. */
   facts: ({ tasks }) => tasks.flatMap(task => task.payoff?.confirmed ?? []).map(payoff => ['Payoff', `${money(payoff.amount)} good through ${date(payoff.goodThrough)}, then ${money(payoff.perDiem)} a day`]),
-  /** A payoff task's letter: the values to check beside the letter's text, or the confirmed values, then the upload. */
+  styles: `
+  .loan-line { margin: 8px 0 0; }
+  .loan-line span { display: block; color: var(--quiet); font-size: 14px; overflow-wrap: anywhere; }
+  .loan-match { margin: 16px 0 0; }`,
+  /** A payoff task's letter: its loan number, borrower and whether they match the file, then the values to check beside the letter's text, or the confirmed values, then the upload. */
   taskPart: ({ file, tasks, address }, task) => {
     if (task.kind !== 'payoff') return '';
     const at = `${address}/tasks/${tasks.indexOf(task)}/payoff`;
@@ -61,7 +77,7 @@ export const payoffLetter: Feature = {
     const missing = letter ? parts.filter(([name]) => letter[name].value === null).map(([, , name]) => name) : [];
     const field = (name: 'amount' | 'goodThrough' | 'perDiem', label: string, attributes: string) => `<div class="field"><label for="${name}-${number}">${label}</label><input id="${name}-${number}" name="${name}" ${attributes} required value="${letter![name].value ?? ''}">${letter![name].source && `<p class="source">${quote('From the letter', letter![name].source)}</p>`}</div>`;
     const shown = { amount: confirmed && money(confirmed.amount), goodThrough: confirmed && date(confirmed.goodThrough), perDiem: confirmed && money(confirmed.perDiem) };
-    return `${confirmed ? `${parts.map(([name, label]) => {
+    return `${task.payoff ? letterFor(file, task, task.payoff) : ''}${confirmed ? `${parts.map(([name, label]) => {
       const corrected = confirmed.corrected.includes(name);
       const source = quote(corrected ? 'The letter says' : 'From the letter', letter![name].source);
       return `<div class="read"><b>${label}: ${shown[name]}</b>${corrected ? ' <em>Corrected by a person</em>' : ''}${source && `<span>${source}</span>`}</div>`;

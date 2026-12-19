@@ -1,7 +1,7 @@
 {
   "id": "payoff-letter",
-  "title": "A payoff letter becomes three checked values on the payoff task",
-  "description": "A closer opens a file from the sample contract, adds the sample commitment and, on the mortgage payoff task, adds the sample payoff letter. The payoff amount, good-through date and per diem each sit beside the letter text they were read from. The closer corrects the per diem in place and confirms. The task shows the three values with the corrected one marked, the file's facts show the payoff, and because the payoff runs out 7 days before closing the page warns how many days short it is, what those days cost and that a new letter is needed.",
+  "title": "A payoff letter becomes three checked values on the payoff task, with its loan number and borrower checked against the file",
+  "description": "A closer opens a file from the sample contract, sold by Walter and Irene Boyd, adds the sample commitment and, on the mortgage payoff task, adds the sample payoff letter. The loan number and borrower read from the letter each sit beside the letter text they came from, and one line says the letter is for borrower Harold Pruitt and June Pruitt, not the seller, so the closer should check it is the right loan. The payoff amount, good-through date and per diem each sit beside the letter text they were read from. The closer corrects the per diem in place and confirms. The task shows the three values with the corrected one marked, the file's facts show the payoff, and because the payoff runs out 7 days before closing the page warns how many days short it is, what those days cost and that a new letter is needed.",
   "feature": "Payoff letter",
   "tags": [
     "payoff",
@@ -56,6 +56,36 @@
       "action": "click",
       "role": "button",
       "text": "Use the sample payoff letter"
+    },
+    {
+      "kind": "browser",
+      "name": "the loan number read from the letter is shown",
+      "action": "expectText",
+      "text": "Loan number: 0048-221976"
+    },
+    {
+      "kind": "browser",
+      "name": "the loan number sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Loan Number: 0048-221976”"
+    },
+    {
+      "kind": "browser",
+      "name": "the borrower read from the letter is shown",
+      "action": "expectText",
+      "text": "Borrower: Harold Pruitt and June Pruitt"
+    },
+    {
+      "kind": "browser",
+      "name": "the borrower sits beside its letter text",
+      "action": "expectText",
+      "text": "From the letter: “Borrower: Harold Pruitt and June Pruitt”"
+    },
+    {
+      "kind": "browser",
+      "name": "one plain line says the letter's borrower is not the file's seller",
+      "action": "expectText",
+      "text": "This letter is for borrower Harold Pruitt and June Pruitt, but the seller is Walter and Irene Boyd. Check it is the right loan."
     },
     {
       "kind": "browser",
